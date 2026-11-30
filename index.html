@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Asignación de Docente - Informes de Actividades</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- ================= VISTA DE LA APLICACIÓN (PANTALLA) ================= -->
+  <div class="app-container no-print">
+    
+    <!-- ENCABEZADO SENCILLO -->
+    <header class="header">
+      <div class="logos">
+        <img src="assets/logo-espoch.png" alt="ESPOCH" class="logo" onerror="this.style.display='none'">
+        <img src="assets/logo-facultad-mecanica.png" alt="Facultad de Mecánica" class="logo" onerror="this.style.display='none'">
+        <img src="assets/logo-carrera-mecanica.png" alt="Carrera de Mecánica" class="logo" onerror="this.style.display='none'">
+      </div>
+      <h1>Asignación de Docente Encargado</h1>
+      <p class="subtitle">Informe de Actividades Complementarias • Carrera de Mecánica - ESPOCH</p>
+    </header>
+
+    <!-- FORMULARIO DIRECTO -->
+    <section class="card form-card">
+      <h2>Registrar Nueva Asignación</h2>
+      
+      <form id="asignacion-form" onsubmit="guardarAsignacion(event)">
+        
+        <!-- Actividad -->
+        <div class="form-group">
+          <label for="actividad">Actividad Complementaria:</label>
+          <input 
+            type="text" 
+            id="actividad" 
+            placeholder="Ej: Visita técnica a Central Agoyán, Taller de torno CNC, Conferencia de Energías..." 
+            required
+          >
+        </div>
+
+        <div class="form-row">
+          <!-- Docente -->
+          <div class="form-group">
+            <label for="docente">Docente Responsable:</label>
+            <div class="select-with-btn">
+              <select id="docente" required>
+                <option value="">-- Selecciona un docente --</option>
+              </select>
+              <button type="button" class="btn-text" onclick="agregarNuevoDocente()">+ Otro Docente</button>
+            </div>
+          </div>
+
+          <!-- Tiempo que tiene para el informe -->
+          <div class="form-group">
+            <label for="plazo">Tiempo / Plazo de Entrega:</label>
+            <select id="plazo" onchange="actualizarFechaSegunPlazo()">
+              <option value="8 días">8 días posteriores</option>
+              <option value="15 días" selected>15 días posteriores (Normal)</option>
+              <option value="20 días">20 días posteriores</option>
+              <option value="30 días">30 días posteriores</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <!-- Fecha Límite Exacta -->
+          <div class="form-group">
+            <label for="fecha">Fecha Límite de Presentación:</label>
+            <input type="date" id="fecha" required>
+          </div>
+
+          <!-- Nombre del Coordinador para la firma -->
+          <div class="form-group">
+            <label for="coordinador">Coordinador que Autoriza (Firma):</label>
+            <input type="text" id="coordinador" value="Ing. Marco Vinicio Guevara Granizo, PhD." placeholder="Nombre del Coordinador">
+          </div>
+        </div>
+
+        <!-- Indicación breve -->
+        <div class="form-group">
+          <label for="nota">Instrucciones u Observaciones (Opcional):</label>
+          <input type="text" id="nota" value="Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías." placeholder="Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.">
+        </div>
+
+        <!-- Botón Guardar -->
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">
+            ✓ Guardar y Generar Registro
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- LISTA DE ASIGNACIONES -->
+    <section class="card list-card">
+      <div class="list-header">
+        <div>
+          <h2>Actividades Registradas</h2>
+          <p class="subtitle">Selecciona una actividad para imprimir su acta o revisar la entrega</p>
+        </div>
+        <div class="header-btns">
+          <a href="https://drive.google.com/drive/folders/1TSe5V4BAh8eBhK3DiNHZviyTxTXykFTn?usp=sharing" target="_blank" class="btn btn-drive btn-sm" title="Abrir carpeta compartida de Google Drive">
+            📁 Abrir Carpeta Drive
+          </a>
+        </div>
+      </div>
+
+      <!-- Pestañas de Estado: Pendientes vs Entregados -->
+      <div class="tabs-status">
+        <button type="button" class="tab-status-btn active" id="tab-btn-pendientes" onclick="cambiarPestanaEstado('Pendiente')">
+          🟡 Pendientes (<span id="count-pendientes">0</span>)
+        </button>
+        <button type="button" class="tab-status-btn" id="tab-btn-entregados" onclick="cambiarPestanaEstado('Entregado')">
+          🟢 Entregados (<span id="count-entregados">0</span>)
+        </button>
+      </div>
+
+      <!-- Buscador -->
+      <div class="search-box">
+        <input type="text" id="buscador" placeholder="🔍 Buscar por docente o actividad..." oninput="filtrarLista()">
+      </div>
+
+      <!-- Lista dinámica de tarjetas -->
+      <div id="lista-actividades" class="activities-list"></div>
+
+      <div id="sin-actividades" class="empty-state" style="display: none;">
+        <p id="empty-state-msg">No hay actividades registradas en esta sección.</p>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ================= FORMATO OFICIAL IMPRIMIBLE ================= -->
+  <!-- Este bloque solo se muestra al momento de imprimir o previsualizar -->
+  <div id="formato-impresion" class="formato-oficial">
+    <!-- Se llena dinámicamente con JavaScript con el diseño oficial anterior -->
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

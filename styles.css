@@ -1,0 +1,581 @@
+/* ==========================================
+   ESTILOS SENCILLOS Y FORMALIDAD DE IMPRESIÓN
+   ========================================== */
+
+:root {
+  --primary: #9e1b18;          /* Rojo institucional ESPOCH */
+  --primary-hover: #7f1513;
+  --bg: #f4f6f9;
+  --card-bg: #ffffff;
+  --text: #2d3748;
+  --text-muted: #718096;
+  --border: #e2e8f0;
+  --radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  padding: 2rem 1rem;
+}
+
+.app-container {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+/* ENCABEZADO */
+.header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.logos {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.logo {
+  height: 48px;
+  max-width: 140px;
+  object-fit: contain;
+}
+
+.header h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin-bottom: 0.25rem;
+}
+
+.subtitle {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* TARJETAS */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  padding: 1.75rem;
+  margin-bottom: 2rem;
+}
+
+.card h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #1a202c;
+  margin-bottom: 1.25rem;
+}
+
+/* FORMULARIO */
+.form-group {
+  margin-bottom: 1.25rem;
+}
+
+.form-group label {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+  color: #4a5568;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 0.72rem 0.9rem;
+  font-size: 0.95rem;
+  font-family: inherit;
+  border: 1px solid #cbd5e0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #2d3748;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(158, 27, 24, 0.15);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1.25rem;
+}
+
+@media (max-width: 640px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+.select-with-btn {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.select-with-btn select {
+  flex: 1;
+}
+
+.btn-text {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  padding: 0.4rem 0.5rem;
+}
+
+.btn-text:hover {
+  text-decoration: underline;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+}
+
+/* BOTONES */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.4rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  gap: 0.4rem;
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+}
+
+.btn-imprimir {
+  background-color: #2b6cb0;
+  color: #ffffff;
+}
+
+.btn-imprimir:hover {
+  background-color: #2c5282;
+}
+
+.btn-drive {
+  background-color: #0f9d58;
+  color: #ffffff !important;
+  text-decoration: none;
+}
+
+.btn-drive:hover {
+  background-color: #0b8043;
+  color: #ffffff;
+}
+
+/* PESTAÑAS PENDIENTES / ENTREGADOS */
+.tabs-status {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 2px solid var(--border);
+  padding-bottom: 0.25rem;
+}
+
+.tab-status-btn {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 0.55rem 1rem;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 6px 6px 0 0;
+}
+
+.tab-status-btn:hover {
+  color: var(--text);
+  background-color: #edf2f7;
+}
+
+.tab-status-btn.active {
+  color: #1a202c;
+  border-bottom-color: var(--primary);
+  background-color: #f7fafc;
+  font-weight: 700;
+}
+
+.btn-sm {
+  padding: 0.45rem 0.85rem;
+  font-size: 0.85rem;
+}
+
+/* LISTA DE ACTIVIDADES */
+.list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.search-box {
+  margin-bottom: 1.25rem;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  outline: none;
+}
+
+.search-box input:focus {
+  border-color: var(--primary);
+}
+
+.activities-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.activity-item {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  transition: border-color 0.15s;
+}
+
+.activity-item:hover {
+  border-color: #cbd5e0;
+}
+
+.activity-info {
+  flex: 1;
+}
+
+.activity-title {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #1a202c;
+  margin-bottom: 0.35rem;
+}
+
+.activity-meta {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.activity-meta strong {
+  color: var(--primary);
+}
+
+.badge-tiempo {
+  background: #edf2f7;
+  color: #2d3748;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.activity-nota {
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+  color: #4a5568;
+  background: #f7fafc;
+  padding: 0.35rem 0.65rem;
+  border-radius: 6px;
+  display: inline-block;
+}
+
+.activity-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.status-pill {
+  border: none;
+  cursor: pointer;
+  padding: 0.4rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  outline: none;
+  transition: opacity 0.15s;
+}
+
+.status-pendiente {
+  background-color: #feebc8;
+  color: #c05621;
+}
+
+.status-completado {
+  background-color: #c6f6d5;
+  color: #22543d;
+}
+
+.btn-delete {
+  background: none;
+  border: 1px solid #e2e8f0;
+  color: #a0aec0;
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.btn-delete:hover {
+  background-color: #fff5f5;
+  color: #e53e3e;
+  border-color: #feb2b2;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+/* =========================================================
+   FORMATO OFICIAL INSTITUCIONAL (PARA IMPRESIÓN Y FIRMAS)
+   ========================================================= */
+.formato-oficial {
+  display: none; /* Oculto en pantalla normal */
+}
+
+/* ESTILOS DE IMPRESIÓN OFICIAL - ELEGANTE Y PROPORCIONADO EN 1 HOJA A4 */
+@media print {
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .formato-oficial {
+    display: block !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    font-size: 10pt !important;
+    line-height: 1.4 !important;
+    color: #000000 !important;
+    page-break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-after: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Encabezado membretado */
+  .doc-print-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #9e1b18;
+    padding-bottom: 10px;
+    margin-bottom: 18px;
+  }
+
+  .doc-print-logos {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .doc-print-logo {
+    height: 50px;
+    object-fit: contain;
+  }
+
+  .doc-print-titles {
+    text-align: right;
+  }
+
+  .doc-print-titles h2 {
+    font-size: 13pt;
+    font-weight: 800;
+    color: #9e1b18;
+    margin: 0;
+  }
+
+  .doc-print-titles h3 {
+    font-size: 10.5pt;
+    font-weight: 700;
+    margin: 2px 0 0 0;
+    color: #1a202c;
+  }
+
+  .doc-print-titles h4 {
+    font-size: 9.5pt;
+    font-weight: 600;
+    margin: 0;
+    color: #4a5568;
+  }
+
+  /* Título principal del documento */
+  .doc-print-title-box {
+    text-align: center;
+    margin: 16px 0 20px 0;
+  }
+
+  .doc-print-title-box h1 {
+    font-size: 13.5pt;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    margin: 0;
+  }
+
+  .doc-print-title-box p {
+    font-size: 9.5pt;
+    font-weight: 600;
+    color: #4a5568;
+    margin-top: 3px;
+  }
+
+  /* Tabla de datos */
+  .doc-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+  }
+
+  .doc-print-table th, 
+  .doc-print-table td {
+    border: 1px solid #718096;
+    padding: 7px 11px;
+    font-size: 9.8pt;
+    vertical-align: middle;
+    line-height: 1.35;
+  }
+
+  .doc-print-table th {
+    background-color: #f7fafc !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    width: 28%;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  /* Cuerpo explicativo */
+  .doc-print-body {
+    margin-bottom: 20px;
+    text-align: justify;
+    font-size: 10.2pt;
+    line-height: 1.45;
+  }
+
+  .doc-print-body p {
+    margin-bottom: 0;
+  }
+
+  /* Caja de firmas */
+  .doc-print-signatures {
+    display: flex;
+    justify-content: center;
+    margin-top: 35px;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  .doc-print-sign-col {
+    width: 50%;
+    max-width: 320px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .doc-print-signature-img-box {
+    height: 75px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    margin-bottom: -10px;
+  }
+
+  .doc-print-signature-img {
+    max-height: 80px;
+    max-width: 200px;
+    object-fit: contain;
+  }
+
+  .doc-print-line {
+    border-top: 1.5px solid #000000;
+    padding-top: 6px;
+    width: 100%;
+  }
+
+  .doc-print-name {
+    font-weight: 700;
+    font-size: 10.2pt;
+  }
+
+  .doc-print-role {
+    font-size: 9pt;
+    color: #2d3748;
+    margin-top: 2px;
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 15mm 20mm 15mm 20mm;
+  }
+}
