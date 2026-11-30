@@ -1,6 +1,8 @@
 # Sistema de Gestión de Informes de Actividades Complementarias
 **ESPOCH • Facultad de Mecánica • Carrera de Ingeniería Mecánica**
 
+Repositorio: [ACTIVIDADES_COMPLEMENTARIAS](https://github.com/santychuquin-laboratorios/ACTIVIDADES_COMPLEMENTARIAS)
+
 Sistema web interactivo y responsivo para la designación de docentes responsables y seguimiento de informes técnicos de actividades complementarias (visitas técnicas, talleres, capacitaciones, conferencias, casas abiertas y proyectos de vinculación).
 
 ---
