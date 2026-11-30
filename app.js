@@ -343,6 +343,10 @@ function imprimirFormatoOficial(id) {
     ? item.coordinador 
     : "Ing. Marco Vinicio Guevara Granizo, PhD.";
 
+  const firmaSrc = (typeof FIRMA_COORDINADOR_B64 !== "undefined" && FIRMA_COORDINADOR_B64)
+    ? FIRMA_COORDINADOR_B64
+    : "assets/firma-coordinador.png";
+
   formatoContainer.innerHTML = `
     <!-- Encabezado Membretado Oficial -->
     <div class="doc-print-header">
@@ -415,7 +419,7 @@ function imprimirFormatoOficial(id) {
     <div class="doc-print-signatures">
       <div class="doc-print-sign-col">
         <div class="doc-print-signature-img-box">
-          <img src="assets/firma-coordinador.png" alt="Firma Coordinador" class="doc-print-signature-img">
+          <img src="${firmaSrc}" alt="Firma Coordinador" class="doc-print-signature-img">
         </div>
         <div class="doc-print-line">
           <div class="doc-print-name">${coordinadorNombre}</div>
@@ -428,7 +432,57 @@ function imprimirFormatoOficial(id) {
   // Disparar ventana de impresión del navegador
   setTimeout(() => {
     window.print();
-  }, 100);
+  }, 250);
+}
+
+// ============================================================================
+// FUNCIONES DE SINCRONIZACIÓN ENTRE DISPOSITIVOS
+// ============================================================================
+function abrirModalSincronizar() {
+  document.getElementById("modal-sync").style.display = "flex";
+  const msg = document.getElementById("sync-copy-msg");
+  if (msg) msg.style.display = "none";
+}
+
+function cerrarModalSincronizar() {
+  document.getElementById("modal-sync").style.display = "none";
+}
+
+function copiarDatosParaSincronizar() {
+  const jsonStr = JSON.stringify(asignaciones);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(jsonStr).then(() => {
+      const msg = document.getElementById("sync-copy-msg");
+      if (msg) msg.style.display = "block";
+    }).catch(() => {
+      prompt("Copia este código y pégalo en tu otro equipo:", jsonStr);
+    });
+  } else {
+    prompt("Copia este código y pégalo en tu otro equipo:", jsonStr);
+  }
+}
+
+function importarDatosSincronizados() {
+  const input = document.getElementById("sync-input").value.trim();
+  if (!input) {
+    alert("Por favor pega el código de datos en el campo de texto.");
+    return;
+  }
+
+  try {
+    const parsed = JSON.parse(input);
+    if (Array.isArray(parsed)) {
+      asignaciones = parsed;
+      guardarAsignaciones();
+      renderLista();
+      cerrarModalSincronizar();
+      alert(`¡Sincronización exitosa! Se cargaron ${asignaciones.length} actividades.`);
+    } else {
+      alert("El formato de los datos no es válido.");
+    }
+  } catch (e) {
+    alert("Error al procesar los datos. Asegúrate de haber copiado el código completo.");
+  }
 }
 
 // Formato de fecha DD/MM/AAAA
