@@ -338,15 +338,6 @@ function renderLista() {
         </div>
 
         <div class="activity-actions">
-          <a 
-            href="https://drive.google.com/drive/folders/1TSe5V4BAh8eBhK3DiNHZviyTxTXykFTn?usp=sharing" 
-            target="_blank" 
-            class="btn btn-drive btn-sm" 
-            title="Abrir carpeta de Google Drive para revisar si ya subió el informe"
-          >
-            📁 Carpeta Drive
-          </a>
-
           <button 
             type="button" 
             class="btn btn-imprimir btn-sm" 
