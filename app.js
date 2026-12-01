@@ -5,33 +5,32 @@
 
 // Nómina de docentes de la Facultad de Mecánica
 const DOCENTES_INICIALES = [
-  "Albuja Verónica",
-  "Aquino Miguel",
-  "Barba Diego",
-  "Cabrera Omar",
-  "Caicedo Isaías",
-  "Chuquin Santiago",
-  "Cortés José",
-  "Escobar Miguel",
-  "Gallegos César",
-  "Gavilanes Javier",
-  "Guevara Marco",
-  "Guijarro Sandra",
-  "Haro Marco",
-  "Hidalgo Blanca",
-  "López Santiago",
-  "Mantilla Francisco",
-  "Mayorga Diego",
-  "Moreno Mónica",
-  "Muño Omar",
-  "Noguera Andrés",
-  "Novillo Geovany",
-  "Orna Javier",
-  "Pérez José L.",
-  "Santillán Rodrigo",
-  "Tobar Gabriela",
-  "Ulloa Néstor",
-  "Viteri Edwin"
+  "ACOSTA VELARDE JAIME IVAN",
+  "ALBUJA LANDI MARÍA VERÓNICA",
+  "ANDRADE SANTILLÁN PABLO GEOVANNY",
+  "AQUINO ARROBA SOCRATES MIGUEL",
+  "BARBA MAGGI DIEGO GUILLERMO",
+  "CABRERA ESCOBAR JOSE OMAR",
+  "CAICEDO REYES JORGE ISAIAS",
+  "CHAVEZ GUFFANTE JAVIER PATRICIO",
+  "CHUQUIN VASCO NELSON SANTIAGO",
+  "CORTES LLANGANATE JOSE LUIS",
+  "ESCOBAR GUACHAMBALA MIGUEL ANGEL",
+  "GUEVARA GRANIZO MARCO VINICIO",
+  "JARA RUIZ CRISTIAN DAVID",
+  "LÓPEZ ORTÍZ SANTIAGO ALEJANDRO",
+  "MANTILLA CABRERA LUIS FRANCISCO",
+  "MAYORGA PÉREZ DIEGO FERNANDO",
+  "MORENO BARRIGA MÓNICA ALEXANDRA",
+  "MUÑOZ MERINO OMAR SEBASTIAN",
+  "NOGUERA CUNDAR ANDRÉS JOAO",
+  "NOVILLO ANDRADE GEOVANNY",
+  "ORNA CHÁVEZ JAVIER ENRIQUE",
+  "PEREZ ROJAS JOSÉ LUIS",
+  "RUIZ LUNA DELIA ESTEFANIA",
+  "ULLOA AUQUI NESTOR ALCIVAR",
+  "VILLACRES VEGA MILTON JHOEL",
+  "VITERI NÚÑEZ EDWIN FERNANDO"
 ];
 
 // Actividades de ejemplo iniciales
@@ -39,7 +38,7 @@ const ACTIVIDADES_INICIALES = [
   {
     id: 1,
     actividad: "Visita Técnica a la Central Hidroeléctrica Agoyán - CELEC EP",
-    docente: "Chuquin Santiago",
+    docente: "CHUQUIN VASCO NELSON SANTIAGO",
     plazo: "15 días",
     fecha: "2026-12-10",
     coordinador: "Ing. Marco Vinicio Guevara Granizo, PhD.",
@@ -49,7 +48,7 @@ const ACTIVIDADES_INICIALES = [
   {
     id: 2,
     actividad: "Taller Práctico de Mecanizado y Control Numérico (CNC)",
-    docente: "Barba Diego",
+    docente: "BARBA MAGGI DIEGO GUILLERMO",
     plazo: "8 días",
     fecha: "2026-12-05",
     coordinador: "Ing. Marco Vinicio Guevara Granizo, PhD.",
@@ -72,7 +71,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // Cargar desde LocalStorage
 function cargarDatos() {
-  const docs = localStorage.getItem("docentes_mecanica_v3");
+  const docs = localStorage.getItem("docentes_mecanica_v4");
   if (docs) {
     try {
       docentes = JSON.parse(docs);
@@ -105,7 +104,7 @@ function cargarDatos() {
 }
 
 function guardarDocentes() {
-  localStorage.setItem("docentes_mecanica_v3", JSON.stringify(docentes));
+  localStorage.setItem("docentes_mecanica_v4", JSON.stringify(docentes));
 }
 
 function guardarAsignaciones() {
