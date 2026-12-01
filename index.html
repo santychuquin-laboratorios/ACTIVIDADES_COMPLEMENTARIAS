@@ -47,10 +47,14 @@
           <div class="form-group">
             <label for="docente">Docente Responsable:</label>
             <div class="select-with-btn">
-              <select id="docente" required>
+              <select id="docente" onchange="actualizarEstiloSelectDocente()" required>
                 <option value="">-- Selecciona un docente --</option>
               </select>
               <button type="button" class="btn-text" onclick="agregarNuevoDocente()">+ Otro Docente</button>
+            </div>
+            <div class="docente-legend">
+              <span class="legend-item legend-rojo">● 1 vez designado</span>
+              <span class="legend-item legend-verde">● 2 o más veces</span>
             </div>
           </div>
 

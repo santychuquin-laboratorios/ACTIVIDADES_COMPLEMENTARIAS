@@ -111,18 +111,59 @@ function guardarAsignaciones() {
   localStorage.setItem("asignaciones_mecanica_v2", JSON.stringify(asignaciones));
 }
 
-// Llenar select de docentes
+// Contar cuántas veces ha sido designado un docente (pendientes + entregados)
+function contarDesignacionesDocente(nombreDocente) {
+  if (!nombreDocente) return 0;
+  return asignaciones.filter(a => a.docente === nombreDocente).length;
+}
+
+// Llenar select de docentes con colores según designaciones (1 = rojo, 2+ = verde)
 function poblarSelectDocentes(seleccionado = "") {
   const select = document.getElementById("docente");
+  if (!select) return;
   select.innerHTML = '<option value="">-- Selecciona un docente --</option>';
 
   docentes.forEach(doc => {
+    const veces = contarDesignacionesDocente(doc);
     const opt = document.createElement("option");
     opt.value = doc;
-    opt.textContent = doc;
+
+    if (veces === 1) {
+      opt.textContent = `🔴 ${doc} (1 vez)`;
+      opt.style.color = "#dc2626";
+      opt.style.backgroundColor = "#fef2f2";
+      opt.style.fontWeight = "600";
+    } else if (veces >= 2) {
+      opt.textContent = `🟢 ${doc} (${veces} veces)`;
+      opt.style.color = "#15803d";
+      opt.style.backgroundColor = "#f0fdf4";
+      opt.style.fontWeight = "600";
+    } else {
+      opt.textContent = doc;
+      opt.style.color = "#2d3748";
+      opt.style.backgroundColor = "#ffffff";
+    }
+
     if (doc === seleccionado) opt.selected = true;
     select.appendChild(opt);
   });
+
+  actualizarEstiloSelectDocente();
+}
+
+// Aplicar color al recuadro del select según el docente elegido
+function actualizarEstiloSelectDocente() {
+  const select = document.getElementById("docente");
+  if (!select) return;
+
+  select.classList.remove("docente-select-rojo", "docente-select-verde");
+  const veces = contarDesignacionesDocente(select.value);
+
+  if (veces === 1) {
+    select.classList.add("docente-select-rojo");
+  } else if (veces >= 2) {
+    select.classList.add("docente-select-verde");
+  }
 }
 
 // Agregar nuevo docente
@@ -180,10 +221,10 @@ function guardarAsignacion(event) {
   asignaciones.unshift(nueva);
   guardarAsignaciones();
 
-  // Limpiar formulario
+  // Limpiar formulario y actualizar colores de docentes
   document.getElementById("actividad").value = "";
   document.getElementById("nota").value = "Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.";
-  document.getElementById("docente").value = "";
+  poblarSelectDocentes("");
   actualizarFechaSegunPlazo();
 
   renderLista();
@@ -216,6 +257,8 @@ function eliminarAsignacion(id) {
   if (confirm("¿Deseas eliminar este registro?")) {
     asignaciones = asignaciones.filter(a => a.id !== id);
     guardarAsignaciones();
+    const docenteSel = document.getElementById("docente")?.value || "";
+    poblarSelectDocentes(docenteSel);
     renderLista();
   }
 }
@@ -264,13 +307,16 @@ function renderLista() {
   container.innerHTML = lista.map(item => {
     const esPendiente = item.estado === "Pendiente";
     const fechaFormateada = formatearFecha(item.fecha);
+    const veces = contarDesignacionesDocente(item.docente);
+    const claseDocente = veces >= 2 ? "docente-badge-verde" : "docente-badge-rojo";
+    const textoVeces = veces >= 2 ? `${veces} veces` : "1 vez";
 
     return `
       <div class="activity-item">
         <div class="activity-info">
           <div class="activity-title">${item.actividad}</div>
           <div class="activity-meta">
-            <span>👤 Responsable: <strong>${item.docente}</strong></span>
+            <span>👤 Responsable: <span class="docente-badge ${claseDocente}">${item.docente} (${textoVeces})</span></span>
             <span class="badge-tiempo">⏱️ Tiempo: ${item.plazo || '15 días'}</span>
             <span>📅 Entrega: ${fechaFormateada}</span>
           </div>
