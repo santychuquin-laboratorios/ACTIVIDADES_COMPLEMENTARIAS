@@ -289,6 +289,8 @@ function renderLista() {
   if (elPend) elPend.textContent = countPendientes;
   const elEntr = document.getElementById("count-entregados");
   if (elEntr) elEntr.textContent = countEntregados;
+  const elTodas = document.getElementById("count-todas-actas");
+  if (elTodas) elTodas.textContent = asignaciones.length;
 
   // Filtrar según la pestaña seleccionada (solo pendientes o solo entregados)
   let lista = asignaciones.filter(a => a.estado === pestanaActual);
@@ -377,6 +379,101 @@ function filtrarLista() {
 // ============================================================================
 // IMPRESIÓN DEL FORMATO OFICIAL INSTITUCIONAL CON FIRMA DEL COORDINADOR
 // ============================================================================
+function construirHtmlActa(item, fechaHoy) {
+  const fechaLimiteFormateada = formatearFecha(item.fecha);
+  const coordinadorNombre = item.coordinador && !item.coordinador.includes("Coordinador de Carrera, Mg.")
+    ? item.coordinador 
+    : "Ing. Marco Vinicio Guevara Granizo, PhD.";
+
+  const firmaSrc = (typeof FIRMA_COORDINADOR_B64 !== "undefined" && FIRMA_COORDINADOR_B64)
+    ? FIRMA_COORDINADOR_B64
+    : "assets/firma-coordinador.png";
+
+  return `
+    <div class="acta-page">
+      <!-- Encabezado Membretado Oficial -->
+      <div class="doc-print-header">
+        <div class="doc-print-logos">
+          <img src="assets/logo-espoch.png" alt="ESPOCH" class="doc-print-logo">
+          <img src="assets/logo-facultad-mecanica.png" alt="Facultad de Mecánica" class="doc-print-logo">
+          <img src="assets/logo-carrera-mecanica.png" alt="Carrera de Mecánica" class="doc-print-logo">
+        </div>
+        <div class="doc-print-titles">
+          <h2>ESPOCH</h2>
+          <h3>FACULTAD DE MECÁNICA</h3>
+          <h4>CARRERA DE INGENIERÍA MECÁNICA</h4>
+        </div>
+      </div>
+
+      <!-- Título Principal -->
+      <div class="doc-print-title-box">
+        <h1>DESIGNACIÓN DE DOCENTE ENCARGADO DE INFORME</h1>
+        <p>ACTIVIDADES COMPLEMENTARIAS • PERÍODO ACADÉMICO 2026 - 2027</p>
+      </div>
+
+      <!-- Tabla Detallada de la Asignación -->
+      <table class="doc-print-table">
+        <tr>
+          <th>ACTIVIDAD COMPLEMENTARIA:</th>
+          <td><strong>${item.actividad}</strong></td>
+        </tr>
+        <tr>
+          <th>DOCENTE RESPONSABLE:</th>
+          <td><strong>${item.docente}</strong></td>
+        </tr>
+        <tr>
+          <th>TIEMPO ASIGNADO:</th>
+          <td><strong>${item.plazo || '15 días posteriores'}</strong></td>
+        </tr>
+        <tr>
+          <th>FECHA LÍMITE DE ENTREGA:</th>
+          <td><strong>${fechaLimiteFormateada}</strong></td>
+        </tr>
+        <tr>
+          <th>ESTADO ACTUAL:</th>
+          <td>${item.estado === 'Pendiente' ? 'Pendiente de entrega de informe' : 'Informe Entregado'}</td>
+        </tr>
+        <tr>
+          <th>INSTRUCCIONES / DETALLES:</th>
+          <td>${item.nota || 'Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.'}</td>
+        </tr>
+        <tr>
+          <th>FORMATO DEL INFORME:</th>
+          <td><a href="https://drive.google.com/drive/folders/1VfmI5w_PtkwJsLHZLhsXW3I1HNftZIyK?usp=sharing" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">https://drive.google.com/drive/folders/1VfmI5w_PtkwJsLHZLhsXW3I1HNftZIyK?usp=sharing</a></td>
+        </tr>
+        <tr>
+          <th>ENLACE PARA SUBIR EL INFORME:</th>
+          <td><a href="https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing</a></td>
+        </tr>
+        <tr>
+          <th>FECHA DE EMISIÓN:</th>
+          <td>Riobamba, ${fechaHoy}</td>
+        </tr>
+      </table>
+
+      <!-- Texto Normativo Institucional -->
+      <div class="doc-print-body">
+        <p>
+          De conformidad con la reglamentación académica vigente de la <strong>Escuela Superior Politécnica de Chimborazo</strong> y los lineamientos de la <strong>Facultad de Mecánica</strong>, se formaliza la presente designación para que el docente remita el respectivo <strong>Informe Final de Actividad Complementaria</strong> a la Coordinación de Carrera dentro del tiempo y plazo establecido.
+        </p>
+      </div>
+
+      <!-- Cuadro de Firma Oficial -->
+      <div class="doc-print-signatures">
+        <div class="doc-print-sign-col">
+          <div class="doc-print-signature-img-box">
+            <img src="${firmaSrc}" alt="Firma Coordinador" class="doc-print-signature-img">
+          </div>
+          <div class="doc-print-line">
+            <div class="doc-print-name">${coordinadorNombre}</div>
+            <div class="doc-print-role">Coordinador(a) de Carrera<br>Comisión de Actividades Complementarias</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function imprimirFormatoOficial(id) {
   const item = asignaciones.find(a => a.id === id);
   if (!item) return;
@@ -388,101 +485,36 @@ function imprimirFormatoOficial(id) {
     day: "numeric"
   });
 
-  const fechaLimiteFormateada = formatearFecha(item.fecha);
-  const coordinadorNombre = item.coordinador && !item.coordinador.includes("Coordinador de Carrera, Mg.")
-    ? item.coordinador 
-    : "Ing. Marco Vinicio Guevara Granizo, PhD.";
-
-  const firmaSrc = (typeof FIRMA_COORDINADOR_B64 !== "undefined" && FIRMA_COORDINADOR_B64)
-    ? FIRMA_COORDINADOR_B64
-    : "assets/firma-coordinador.png";
-
-  formatoContainer.innerHTML = `
-    <!-- Encabezado Membretado Oficial -->
-    <div class="doc-print-header">
-      <div class="doc-print-logos">
-        <img src="assets/logo-espoch.png" alt="ESPOCH" class="doc-print-logo">
-        <img src="assets/logo-facultad-mecanica.png" alt="Facultad de Mecánica" class="doc-print-logo">
-        <img src="assets/logo-carrera-mecanica.png" alt="Carrera de Mecánica" class="doc-print-logo">
-      </div>
-      <div class="doc-print-titles">
-        <h2>ESPOCH</h2>
-        <h3>FACULTAD DE MECÁNICA</h3>
-        <h4>CARRERA DE INGENIERÍA MECÁNICA</h4>
-      </div>
-    </div>
-
-    <!-- Título Principal -->
-    <div class="doc-print-title-box">
-      <h1>DESIGNACIÓN DE DOCENTE ENCARGADO DE INFORME</h1>
-      <p>ACTIVIDADES COMPLEMENTARIAS • PERÍODO ACADÉMICO 2026 - 2027</p>
-    </div>
-
-    <!-- Tabla Detallada de la Asignación -->
-    <table class="doc-print-table">
-      <tr>
-        <th>ACTIVIDAD COMPLEMENTARIA:</th>
-        <td><strong>${item.actividad}</strong></td>
-      </tr>
-      <tr>
-        <th>DOCENTE RESPONSABLE:</th>
-        <td><strong>${item.docente}</strong></td>
-      </tr>
-      <tr>
-        <th>TIEMPO ASIGNADO:</th>
-        <td><strong>${item.plazo || '15 días posteriores'}</strong></td>
-      </tr>
-      <tr>
-        <th>FECHA LÍMITE DE ENTREGA:</th>
-        <td><strong>${fechaLimiteFormateada}</strong></td>
-      </tr>
-      <tr>
-        <th>ESTADO ACTUAL:</th>
-        <td>${item.estado === 'Pendiente' ? 'Pendiente de entrega de informe' : 'Informe Entregado'}</td>
-      </tr>
-      <tr>
-        <th>INSTRUCCIONES / DETALLES:</th>
-        <td>${item.nota || 'Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.'}</td>
-      </tr>
-      <tr>
-        <th>FORMATO DEL INFORME:</th>
-        <td><a href="https://docs.google.com/document/d/1EdruvwUo0iEMBljAowR-d3xHZMIULV4N/edit?usp=sharing&ouid=110777052227372965976&rtpof=true&sd=true" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">https://docs.google.com/document/d/1EdruvwUo0iEMBljAowR-d3xHZMIULV4N/edit?usp=sharing&ouid=110777052227372965976&rtpof=true&sd=true</a></td>
-      </tr>
-      <tr>
-        <th>ENLACE PARA SUBIR EL INFORME:</th>
-        <td><a href="https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing</a></td>
-      </tr>
-      <tr>
-        <th>FECHA DE EMISIÓN:</th>
-        <td>Riobamba, ${fechaHoy}</td>
-      </tr>
-    </table>
-
-    <!-- Texto Normativo Institucional -->
-    <div class="doc-print-body">
-      <p>
-        De conformidad con la reglamentación académica vigente de la <strong>Escuela Superior Politécnica de Chimborazo</strong> y los lineamientos de la <strong>Facultad de Mecánica</strong>, se formaliza la presente designación para que el docente remita el respectivo <strong>Informe Final de Actividad Complementaria</strong> a la Coordinación de Carrera dentro del tiempo y plazo establecido.
-      </p>
-    </div>
-
-    <!-- Cuadro de Firma Oficial -->
-    <div class="doc-print-signatures">
-      <div class="doc-print-sign-col">
-        <div class="doc-print-signature-img-box">
-          <img src="${firmaSrc}" alt="Firma Coordinador" class="doc-print-signature-img">
-        </div>
-        <div class="doc-print-line">
-          <div class="doc-print-name">${coordinadorNombre}</div>
-          <div class="doc-print-role">Coordinador(a) de Carrera<br>Comisión de Actividades Complementarias</div>
-        </div>
-      </div>
-    </div>
-  `;
+  formatoContainer.innerHTML = construirHtmlActa(item, fechaHoy);
 
   // Disparar ventana de impresión del navegador
   setTimeout(() => {
     window.print();
   }, 250);
+}
+
+// Generar en un solo documento PDF todas las actas registradas (Pendientes + Entregados) como evidencias
+function imprimirTodasLasActas() {
+  if (asignaciones.length === 0) {
+    alert("No hay actividades registradas para generar actas.");
+    return;
+  }
+
+  const formatoContainer = document.getElementById("formato-impresion");
+  const fechaHoy = new Date().toLocaleDateString("es-EC", {
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+
+  formatoContainer.innerHTML = asignaciones
+    .map(item => construirHtmlActa(item, fechaHoy))
+    .join("");
+
+  // Disparar ventana de impresión / Guardar como PDF con todas las actas (1 acta por hoja)
+  setTimeout(() => {
+    window.print();
+  }, 300);
 }
 
 // Formato de fecha DD/MM/AAAA

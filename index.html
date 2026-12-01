@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Asignación de Docente - Informes de Actividades</title>
-  <link rel="stylesheet" href="styles.css?v=20261201-5">
+  <link rel="stylesheet" href="styles.css?v=20261201-6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -116,6 +116,9 @@
           <p class="subtitle">Selecciona una actividad para imprimir su acta o revisar la entrega</p>
         </div>
         <div class="header-btns">
+          <button type="button" class="btn btn-todas-actas btn-sm" onclick="imprimirTodasLasActas()" title="Generar e imprimir en un solo PDF todas las actas registradas como evidencias">
+            📚 Generar Todas las Actas (<span id="count-todas-actas">0</span>)
+          </button>
           <a href="https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing" target="_blank" class="btn btn-drive btn-sm" title="Abrir carpeta compartida de Google Drive">
             📁 Abrir Carpeta Drive
           </a>
@@ -154,6 +157,6 @@
   </div>
 
   <script src="assets/firma_data.js"></script>
-  <script src="app.js?v=20261201-5"></script>
+  <script src="app.js?v=20261201-6"></script>
 </body>
 </html>
