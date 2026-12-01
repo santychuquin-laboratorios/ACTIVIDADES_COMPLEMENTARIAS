@@ -129,12 +129,12 @@ function poblarSelectDocentes(seleccionado = "") {
     opt.value = doc;
 
     if (veces === 1) {
-      opt.textContent = `🔴 ${doc} (1 vez)`;
+      opt.textContent = `🔴 ${doc}`;
       opt.style.color = "#dc2626";
       opt.style.backgroundColor = "#fef2f2";
       opt.style.fontWeight = "600";
     } else if (veces >= 2) {
-      opt.textContent = `🟢 ${doc} (${veces} veces)`;
+      opt.textContent = `🟢 ${doc}`;
       opt.style.color = "#15803d";
       opt.style.backgroundColor = "#f0fdf4";
       opt.style.fontWeight = "600";
@@ -309,14 +309,13 @@ function renderLista() {
     const fechaFormateada = formatearFecha(item.fecha);
     const veces = contarDesignacionesDocente(item.docente);
     const claseDocente = veces >= 2 ? "docente-badge-verde" : "docente-badge-rojo";
-    const textoVeces = veces >= 2 ? `${veces} veces` : "1 vez";
 
     return `
       <div class="activity-item">
         <div class="activity-info">
           <div class="activity-title">${item.actividad}</div>
           <div class="activity-meta">
-            <span>👤 Responsable: <span class="docente-badge ${claseDocente}">${item.docente} (${textoVeces})</span></span>
+            <span>👤 Responsable: <span class="docente-badge ${claseDocente}">${item.docente}</span></span>
             <span class="badge-tiempo">⏱️ Tiempo: ${item.plazo || '15 días'}</span>
             <span>📅 Entrega: ${fechaFormateada}</span>
           </div>
