@@ -445,12 +445,12 @@ function imprimirFormatoOficial(id) {
         <td>${item.nota || 'Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.'}</td>
       </tr>
       <tr>
-        <th>FORMATO INFORME:</th>
-        <td><a href="https://docs.google.com/document/d/1xQ2abJeuXAJ0lyHamJ9b2DRMRi6xagLd/edit?usp=sharing&ouid=110777052227372965976&rtpof=true&sd=true" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">https://docs.google.com/document/d/1xQ2abJeuXAJ0lyHamJ9b2DRMRi6xagLd/edit?usp=sharing&ouid=110777052227372965976&rtpof=true&sd=true</a></td>
+        <th>FORMATO DEL INFORME:</th>
+        <td><a href="https://docs.google.com/document/d/1EdruvwUo0iEMBljAowR-d3xHZMIULV4N/edit?usp=sharing&ouid=110777052227372965976&rtpof=true&sd=true" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">https://docs.google.com/document/d/1EdruvwUo0iEMBljAowR-d3xHZMIULV4N/edit?usp=sharing&ouid=110777052227372965976&rtpof=true&sd=true</a></td>
       </tr>
       <tr>
-        <th>ENLACE SUBIR INFORME:</th>
-        <td><a href="https://drive.google.com/drive/folders/1TSe5V4BAh8eBhK3DiNHZviyTxTXykFTn?usp=sharing" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">https://drive.google.com/drive/folders/1TSe5V4BAh8eBhK3DiNHZviyTxTXykFTn?usp=sharing</a></td>
+        <th>ENLACE PARA SUBIR EL INFORME:</th>
+        <td><a href="https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing</a></td>
       </tr>
       <tr>
         <th>FECHA DE EMISIÓN:</th>
