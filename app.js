@@ -60,6 +60,7 @@ const ACTIVIDADES_INICIALES = [
 let docentes = [];
 let asignaciones = [];
 let pestanaActual = "Pendiente"; // 'Pendiente' o 'Entregado'
+let reinicioConteoTs = Number(localStorage.getItem("reinicio_conteo_mecanica")) || 0;
 
 // Inicialización
 document.addEventListener("DOMContentLoaded", () => {
@@ -111,10 +112,21 @@ function guardarAsignaciones() {
   localStorage.setItem("asignaciones_mecanica_v2", JSON.stringify(asignaciones));
 }
 
-// Contar cuántas veces ha sido designado un docente (pendientes + entregados)
+// Contar cuántas veces ha sido designado un docente desde el último reinicio
 function contarDesignacionesDocente(nombreDocente) {
   if (!nombreDocente) return 0;
-  return asignaciones.filter(a => a.docente === nombreDocente).length;
+  return asignaciones.filter(a => a.docente === nombreDocente && a.id > reinicioConteoTs).length;
+}
+
+// Reiniciar el conteo de asignaciones (colores rojo/verde) de todos los docentes
+function reiniciarAsignacionesDocentes() {
+  if (confirm("¿Deseas reiniciar las asignaciones de todos los docentes?\n\nTodos volverán a su estado inicial (sin color) para un nuevo ciclo. Las actividades registradas en la lista se conservarán.")) {
+    reinicioConteoTs = Date.now();
+    localStorage.setItem("reinicio_conteo_mecanica", String(reinicioConteoTs));
+    const docenteSel = document.getElementById("docente")?.value || "";
+    poblarSelectDocentes(docenteSel);
+    renderLista();
+  }
 }
 
 // Llenar select de docentes con colores según designaciones (1 = rojo, 2+ = verde)
@@ -308,7 +320,10 @@ function renderLista() {
     const esPendiente = item.estado === "Pendiente";
     const fechaFormateada = formatearFecha(item.fecha);
     const veces = contarDesignacionesDocente(item.docente);
-    const claseDocente = veces >= 2 ? "docente-badge-verde" : "docente-badge-rojo";
+    let claseDocente = "docente-badge-neutro";
+    if (item.id > reinicioConteoTs) {
+      claseDocente = veces >= 2 ? "docente-badge-verde" : "docente-badge-rojo";
+    }
 
     return `
       <div class="activity-item">
