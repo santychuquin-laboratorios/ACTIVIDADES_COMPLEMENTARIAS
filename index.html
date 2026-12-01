@@ -53,10 +53,16 @@
               <button type="button" class="btn-text" onclick="agregarNuevoDocente()">+ Otro Docente</button>
             </div>
             <div class="docente-legend">
-              <span class="legend-item legend-rojo">● 1 vez designado</span>
-              <span class="legend-item legend-verde">● 2 o más veces</span>
+              <div class="docente-legend-items">
+                <span class="legend-item legend-rojo">● 1 vez designado</span>
+                <span class="legend-item legend-verde">● 2 o más veces</span>
+              </div>
               <button type="button" class="btn-reset-asignaciones" onclick="reiniciarAsignacionesDocentes()" title="Reiniciar las asignaciones (colores rojo/verde) de todos los docentes">
-                ↺ Reiniciar asignaciones
+                <svg class="reset-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                  <path d="M3 3v5h5"/>
+                </svg>
+                Reiniciar
               </button>
             </div>
           </div>
