@@ -4,9 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Asignación de Docente - Informes de Actividades</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --primary: #9e1b18;
@@ -807,27 +804,101 @@
 
     const URL_FORMATO_INFORME = "https://drive.google.com/drive/folders/1VfmI5w_PtkwJsLHZLhsXW3I1HNftZIyK?usp=sharing";
     const URL_SUBIR_INFORME = "https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing";
+    const LOCAL_CACHE_KEY = "espoch_informes_gas_cache_v1";
 
-    let docentes = [];
+    const DOCENTES_BASE = [
+      "ACOSTA VELARDE JAIME IVAN",
+      "ALBUJA LANDI MARÍA VERÓNICA",
+      "ANDRADE SANTILLÁN PABLO GEOVANNY",
+      "AQUINO ARROBA SOCRATES MIGUEL",
+      "BARBA MAGGI DIEGO GUILLERMO",
+      "CABRERA ESCOBAR JOSE OMAR",
+      "CAICEDO REYES JORGE ISAIAS",
+      "CHAVEZ GUFFANTE JAVIER PATRICIO",
+      "CHUQUIN VASCO NELSON SANTIAGO",
+      "CORTES LLANGANATE JOSE LUIS",
+      "ESCOBAR GUACHAMBALA MIGUEL ANGEL",
+      "GUEVARA GRANIZO MARCO VINICIO",
+      "JARA RUIZ CRISTIAN DAVID",
+      "LÓPEZ ORTÍZ SANTIAGO ALEJANDRO",
+      "MANTILLA CABRERA LUIS FRANCISCO",
+      "MAYORGA PÉREZ DIEGO FERNANDO",
+      "MORENO BARRIGA MÓNICA ALEXANDRA",
+      "MUÑOZ MERINO OMAR SEBASTIAN",
+      "NOGUERA CUNDAR ANDRÉS JOAO",
+      "NOVILLO ANDRADE GEOVANNY",
+      "ORNA CHÁVEZ JAVIER ENRIQUE",
+      "PEREZ ROJAS JOSÉ LUIS",
+      "RUIZ LUNA DELIA ESTEFANIA",
+      "ULLOA AUQUI NESTOR ALCIVAR",
+      "VILLACRES VEGA MILTON JHOEL",
+      "VITERI NÚÑEZ EDWIN FERNANDO"
+    ];
+
+    let docentes = [...DOCENTES_BASE];
     let asignaciones = [];
     let pestanaActual = "Pendiente";
     let reinicioConteoTs = 0;
-    let cargando = false;
+    let sheetUrlActual = "";
+
+    // Cola secuencial en segundo plano para guardar sin bloquear nunca al usuario
+    let colaEnvios = [];
+    let enviandoCola = false;
 
     document.addEventListener("DOMContentLoaded", () => {
       document.getElementById("img-logo-espoch").src = IMG_LOGO_ESPOCH;
       document.getElementById("img-logo-facultad").src = IMG_LOGO_FACULTAD;
       document.getElementById("img-logo-carrera").src = IMG_LOGO_CARRERA;
       actualizarFechaSegunPlazo();
-      cargarDesdeServidor(true);
 
-      // Actualizar automáticamente cuando regresas a esta pestaña (ej. al pasar del celular a la PC)
+      // 1. Pintar INSTANTÁNEAMENTE desde caché local (0 ms de espera)
+      cargarCacheLocal();
+      poblarSelectDocentes();
+      renderLista();
+
+      // 2. Traer datos actualizados de Google en segundo plano
+      cargarDesdeServidor(false);
+
+      // 3. Sincronizar silenciosamente al volver a esta pestaña (solo si no hay envíos pendientes)
       document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "visible" && !cargando) {
+        if (document.visibilityState === "visible" && !enviandoCola && colaEnvios.length === 0) {
           cargarDesdeServidor(false);
         }
       });
     });
+
+    function cargarCacheLocal() {
+      try {
+        const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (Array.isArray(data.docentes) && data.docentes.length > 0) docentes = data.docentes;
+        if (Array.isArray(data.asignaciones)) asignaciones = data.asignaciones;
+        if (typeof data.reinicioConteoTs === "number") reinicioConteoTs = data.reinicioConteoTs;
+        if (data.sheetUrl) mostrarLinkSheet(data.sheetUrl);
+      } catch (e) {}
+    }
+
+    function guardarCacheLocal() {
+      try {
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify({
+          docentes,
+          asignaciones,
+          reinicioConteoTs,
+          sheetUrl: sheetUrlActual
+        }));
+      } catch (e) {}
+    }
+
+    function mostrarLinkSheet(url) {
+      if (!url) return;
+      sheetUrlActual = url;
+      const linkSheet = document.getElementById("link-google-sheet");
+      if (linkSheet) {
+        linkSheet.href = url;
+        linkSheet.style.display = "inline";
+      }
+    }
 
     function setEstadoSync(texto, enProceso) {
       const dot = document.getElementById("sync-dot");
@@ -836,57 +907,73 @@
       if (dot) dot.classList.toggle("loading", Boolean(enProceso));
     }
 
-    function aplicarEstadoServidor(res, docenteSeleccionado = null) {
-      cargando = false;
-      const btnGuardar = document.getElementById("btn-guardar");
-      if (btnGuardar) btnGuardar.disabled = false;
-
+    function aplicarEstadoServidor(res) {
       if (!res || !res.exito) {
         setEstadoSync("Error de conexión", false);
-        alert((res && res.mensaje) ? res.mensaje : "No se pudo conectar con Google Sheets.");
         return;
       }
 
-      docentes = res.docentes || [];
+      // No pisar cambios locales si todavía hay envíos en cola
+      if (enviandoCola || colaEnvios.length > 0) return;
+
+      docentes = (res.docentes && res.docentes.length > 0) ? res.docentes : [...DOCENTES_BASE];
       asignaciones = res.asignaciones || [];
       reinicioConteoTs = Number(res.reinicioConteoTs) || 0;
+      if (res.sheetUrl) mostrarLinkSheet(res.sheetUrl);
 
-      if (res.sheetUrl) {
-        const linkSheet = document.getElementById("link-google-sheet");
-        if (linkSheet) {
-          linkSheet.href = res.sheetUrl;
-          linkSheet.style.display = "inline";
-        }
-      }
-
-      const selActual = docenteSeleccionado !== null
-        ? docenteSeleccionado
-        : (document.getElementById("docente")?.value || "");
-
+      guardarCacheLocal();
+      const selActual = document.getElementById("docente")?.value || "";
       poblarSelectDocentes(selActual);
       renderLista();
       setEstadoSync("Sincronizado en la nube", false);
     }
 
-    function manejarErrorServidor(err) {
-      cargando = false;
-      const btnGuardar = document.getElementById("btn-guardar");
-      if (btnGuardar) btnGuardar.disabled = false;
-      setEstadoSync("Error de red", false);
-      alert("Ocurrió un error al comunicarse con Google: " + (err && err.message ? err.message : err));
-    }
-
-    function cargarDesdeServidor(mostrarEstado) {
+    function cargarDesdeServidor(forzarSheets) {
       if (typeof google === "undefined" || !google.script || !google.script.run) {
-        setEstadoSync("Modo vista previa local", false);
+        setEstadoSync("Modo local", false);
         return;
       }
-      cargando = true;
-      if (mostrarEstado) setEstadoSync("Cargando datos...", true);
+      setEstadoSync(forzarSheets ? "Actualizando desde Google Sheets..." : "Sincronizando...", true);
       google.script.run
         .withSuccessHandler(res => aplicarEstadoServidor(res))
-        .withFailureHandler(manejarErrorServidor)
-        .obtenerDatosIniciales();
+        .withFailureHandler(() => setEstadoSync("Sin conexión (usando caché)", false))
+        .obtenerDatosIniciales(Boolean(forzarSheets));
+    }
+
+    // Ejecuta guardados en segundo plano sin trabar jamás los botones de la pantalla
+    function encolarEnvio(descripcion, ejecutarFn) {
+      if (typeof google === "undefined" || !google.script || !google.script.run) return;
+      colaEnvios.push({ descripcion, ejecutarFn });
+      procesarColaEnvios();
+    }
+
+    function procesarColaEnvios() {
+      if (enviandoCola || colaEnvios.length === 0) return;
+      enviandoCola = true;
+      const tarea = colaEnvios.shift();
+      const pendientes = colaEnvios.length + 1;
+      setEstadoSync(pendientes > 1 ? `Guardando (${pendientes})...` : tarea.descripcion, true);
+
+      tarea.ejecutarFn(
+        res => {
+          if (res && res.sheetUrl) {
+            mostrarLinkSheet(res.sheetUrl);
+            guardarCacheLocal();
+          }
+          enviandoCola = false;
+          if (colaEnvios.length > 0) {
+            procesarColaEnvios();
+          } else {
+            setEstadoSync("Sincronizado en la nube", false);
+          }
+        },
+        err => {
+          enviandoCola = false;
+          setEstadoSync("Error al guardar — pulsa Actualizar", false);
+          console.error(err);
+          if (colaEnvios.length > 0) procesarColaEnvios();
+        }
+      );
     }
 
     // Contar cuántas veces ha sido designado un docente desde el último reinicio
@@ -944,24 +1031,38 @@
       const nombre = prompt("Ingrese el nombre completo del docente (ej: PÉREZ LÓPEZ JUAN CARLOS):");
       if (!nombre || !nombre.trim()) return;
       const limpio = nombre.trim();
-      cargando = true;
-      setEstadoSync("Guardando docente...", true);
-      google.script.run
-        .withSuccessHandler(res => aplicarEstadoServidor(res, limpio))
-        .withFailureHandler(manejarErrorServidor)
-        .agregarDocenteServidor(limpio);
+
+      // Actualización INSTANTÁNEA en pantalla (0 ms)
+      const existe = docentes.some(d => d.toUpperCase() === limpio.toUpperCase());
+      if (!existe) {
+        docentes.push(limpio);
+        guardarCacheLocal();
+      }
+      poblarSelectDocentes(limpio);
+
+      // Guardado silencioso en Google Sheets
+      encolarEnvio("Guardando docente...", (ok, fail) => {
+        google.script.run.withSuccessHandler(ok).withFailureHandler(fail).agregarDocenteServidor(limpio);
+      });
     }
 
     function reiniciarAsignacionesDocentes() {
       if (!confirm("¿Deseas reiniciar las asignaciones de todos los docentes?\n\nTodos volverán a su estado inicial (sin color) en todos los dispositivos. Las actividades registradas se conservarán.")) {
         return;
       }
-      cargando = true;
-      setEstadoSync("Reiniciando ciclo...", true);
-      google.script.run
-        .withSuccessHandler(res => aplicarEstadoServidor(res))
-        .withFailureHandler(manejarErrorServidor)
-        .reiniciarAsignacionesServidor();
+
+      // Actualización INSTANTÁNEA en pantalla (0 ms)
+      const nuevoTs = Date.now();
+      reinicioConteoTs = nuevoTs;
+      guardarCacheLocal();
+      const selActual = document.getElementById("docente")?.value || "";
+      poblarSelectDocentes(selActual);
+      renderLista();
+
+      // Guardado silencioso en la nube
+      encolarEnvio("Guardando reinicio...", (ok, fail) => {
+        google.script.run.withSuccessHandler(ok).withFailureHandler(fail).reiniciarAsignacionesServidor(nuevoTs);
+      });
     }
 
     function actualizarFechaSegunPlazo() {
@@ -974,7 +1075,6 @@
 
     function guardarAsignacion(event) {
       event.preventDefault();
-      if (cargando) return;
 
       const actividad = document.getElementById("actividad").value.trim();
       const docente = document.getElementById("docente").value;
@@ -988,20 +1088,30 @@
         return;
       }
 
-      cargando = true;
-      const btnGuardar = document.getElementById("btn-guardar");
-      if (btnGuardar) btnGuardar.disabled = true;
-      setEstadoSync("Guardando actividad...", true);
+      const nueva = {
+        id: Date.now(),
+        actividad,
+        docente,
+        plazo,
+        fecha,
+        coordinador,
+        nota,
+        estado: "Pendiente"
+      };
 
-      google.script.run
-        .withSuccessHandler(res => {
-          document.getElementById("actividad").value = "";
-          document.getElementById("nota").value = "Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.";
-          actualizarFechaSegunPlazo();
-          aplicarEstadoServidor(res, "");
-        })
-        .withFailureHandler(manejarErrorServidor)
-        .guardarAsignacionServidor({ actividad, docente, plazo, fecha, coordinador, nota });
+      // Actualización INSTANTÁNEA en pantalla (0 ms)
+      asignaciones.unshift(nueva);
+      guardarCacheLocal();
+      document.getElementById("actividad").value = "";
+      document.getElementById("nota").value = "Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.";
+      actualizarFechaSegunPlazo();
+      poblarSelectDocentes("");
+      renderLista();
+
+      // Guardado silencioso en Google Sheets
+      encolarEnvio("Guardando actividad...", (ok, fail) => {
+        google.script.run.withSuccessHandler(ok).withFailureHandler(fail).guardarAsignacionServidor(nueva);
+      });
     }
 
     function cambiarPestanaEstado(nuevoEstado) {
@@ -1014,24 +1124,35 @@
     }
 
     function alternarEstado(id) {
-      if (cargando) return;
-      cargando = true;
-      setEstadoSync("Actualizando estado...", true);
-      google.script.run
-        .withSuccessHandler(res => aplicarEstadoServidor(res))
-        .withFailureHandler(manejarErrorServidor)
-        .cambiarEstadoServidor(id);
+      const item = asignaciones.find(a => a.id === id);
+      if (!item) return;
+
+      // Actualización INSTANTÁNEA en pantalla (0 ms)
+      const nuevoEstado = item.estado === "Pendiente" ? "Entregado" : "Pendiente";
+      item.estado = nuevoEstado;
+      guardarCacheLocal();
+      renderLista();
+
+      // Guardado silencioso en Google Sheets
+      encolarEnvio("Actualizando estado...", (ok, fail) => {
+        google.script.run.withSuccessHandler(ok).withFailureHandler(fail).cambiarEstadoServidor(id, nuevoEstado);
+      });
     }
 
     function eliminarAsignacion(id) {
-      if (cargando) return;
       if (!confirm("¿Deseas eliminar este registro permanentemente?")) return;
-      cargando = true;
-      setEstadoSync("Eliminando registro...", true);
-      google.script.run
-        .withSuccessHandler(res => aplicarEstadoServidor(res))
-        .withFailureHandler(manejarErrorServidor)
-        .eliminarAsignacionServidor(id);
+
+      // Actualización INSTANTÁNEA en pantalla (0 ms)
+      asignaciones = asignaciones.filter(a => a.id !== id);
+      guardarCacheLocal();
+      const selActual = document.getElementById("docente")?.value || "";
+      poblarSelectDocentes(selActual);
+      renderLista();
+
+      // Eliminación silenciosa en Google Sheets
+      encolarEnvio("Eliminando registro...", (ok, fail) => {
+        google.script.run.withSuccessHandler(ok).withFailureHandler(fail).eliminarAsignacionServidor(id);
+      });
     }
 
     function escaparHtml(str) {

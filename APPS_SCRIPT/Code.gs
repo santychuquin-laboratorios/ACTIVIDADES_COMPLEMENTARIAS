@@ -1,5 +1,6 @@
 // ============================================================================
 // SISTEMA DE INFORMES DE ACTIVIDADES COMPLEMENTARIAS - GOOGLE APPS SCRIPT
+// VERSIÓN RÁPIDA (CON CACHÉ EN MEMORIA + SINCRONIZACIÓN EN GOOGLE SHEETS)
 // ESPOCH • Facultad de Mecánica • Carrera de Ingeniería Mecánica
 // ============================================================================
 
@@ -7,6 +8,8 @@ const NOMBRE_SPREADSHEET = 'Registro - Informes Actividades Complementarias (ESP
 const HOJA_ACTIVIDADES = 'Actividades';
 const HOJA_DOCENTES = 'Docentes';
 const ZONA_HORARIA = 'America/Guayaquil';
+const CACHE_KEY = 'ESTADO_COMPLETO_V1';
+const CACHE_TTL_SEGUNDOS = 21600; // 6 horas (máximo permitido por Google)
 
 const DOCENTES_INICIALES = [
   'ACOSTA VELARDE JAIME IVAN',
@@ -72,10 +75,16 @@ function obtenerSpreadsheet() {
 }
 
 /**
- * Inicializa (si no existen) las pestañas de Actividades y Docentes
+ * Inicializa las pestañas de Actividades y Docentes solo si aún no existen
  */
 function asegurarEstructura(ss) {
   var hojaAct = ss.getSheetByName(HOJA_ACTIVIDADES);
+  var hojaDoc = ss.getSheetByName(HOJA_DOCENTES);
+
+  if (hojaAct && hojaDoc) {
+    return { hojaAct: hojaAct, hojaDoc: hojaDoc };
+  }
+
   if (!hojaAct) {
     hojaAct = ss.insertSheet(HOJA_ACTIVIDADES);
     var encabezados = [
@@ -100,7 +109,6 @@ function asegurarEstructura(ss) {
     hojaAct.setColumnWidth(7, 320);
   }
 
-  var hojaDoc = ss.getSheetByName(HOJA_DOCENTES);
   if (!hojaDoc) {
     hojaDoc = ss.insertSheet(HOJA_DOCENTES);
     hojaDoc.appendRow(['Docente']);
@@ -115,21 +123,46 @@ function asegurarEstructura(ss) {
     hojaDoc.getRange(2, 1, filasDocentes.length, 1).setValues(filasDocentes);
   }
 
-  // Eliminar "Hoja 1" / "Sheet1" vacía por defecto si sobra
   var hojaDefault = ss.getSheetByName('Hoja 1') || ss.getSheetByName('Sheet1');
   if (hojaDefault && ss.getSheets().length > 2 && hojaDefault.getLastRow() === 0) {
-    try {
-      ss.deleteSheet(hojaDefault);
-    } catch (e) {}
+    try { ss.deleteSheet(hojaDefault); } catch (e) {}
   }
 
   return { hojaAct: hojaAct, hojaDoc: hojaDoc };
 }
 
+function invalidarCache() {
+  try {
+    CacheService.getScriptCache().remove(CACHE_KEY);
+  } catch (e) {}
+}
+
+function actualizarCacheEnMemoria(mutadorFn) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var raw = cache.get(CACHE_KEY);
+    if (!raw) return;
+    var estado = JSON.parse(raw);
+    mutadorFn(estado);
+    guardarEnCache(estado);
+  } catch (e) {
+    invalidarCache();
+  }
+}
+
+function guardarEnCache(estado) {
+  try {
+    var json = JSON.stringify(estado);
+    if (json.length < 95000) {
+      CacheService.getScriptCache().put(CACHE_KEY, json, CACHE_TTL_SEGUNDOS);
+    }
+  } catch (e) {}
+}
+
 /**
- * Lee todos los datos actuales (actividades, docentes y marca de reinicio)
+ * Lee todos los datos desde Google Sheets y los guarda en caché rápida de RAM
  */
-function leerEstadoCompleto() {
+function leerEstadoDesdeSheets() {
   var ss = obtenerSpreadsheet();
   var hojas = asegurarEstructura(ss);
   var props = PropertiesService.getScriptProperties();
@@ -152,7 +185,7 @@ function leerEstadoCompleto() {
   var asignaciones = [];
   var lastRowAct = hojas.hojaAct.getLastRow();
   if (lastRowAct >= 2) {
-    var valsAct = hojas.hojaAct.getRange(2, 1, lastRowAct - 1, 9).getValues();
+    var valsAct = hojas.hojaAct.getRange(2, 1, lastRowAct - 1, 8).getValues();
     for (var j = 0; j < valsAct.length; j++) {
       var row = valsAct[j];
       var idVal = Number(row[0]);
@@ -180,33 +213,40 @@ function leerEstadoCompleto() {
     }
   }
 
-  // Mostrar más recientes primero
   asignaciones.sort(function (a, b) { return b.id - a.id; });
-
   var reinicioConteoTs = Number(props.getProperty('REINICIO_CONTEO_TS')) || 0;
 
-  return {
+  var estado = {
     exito: true,
     docentes: docentes,
     asignaciones: asignaciones,
     reinicioConteoTs: reinicioConteoTs,
     sheetUrl: ss.getUrl()
   };
+
+  guardarEnCache(estado);
+  return estado;
 }
 
 /**
- * Endpoint: obtener datos iniciales al cargar la página
+ * Endpoint ultrarrápido: devuelve desde caché RAM si existe (evita abrir Sheets)
  */
-function obtenerDatosIniciales() {
+function obtenerDatosIniciales(forzarSheets) {
   try {
-    return leerEstadoCompleto();
+    if (!forzarSheets) {
+      var cached = CacheService.getScriptCache().get(CACHE_KEY);
+      if (cached) {
+        return JSON.parse(cached);
+      }
+    }
+    return leerEstadoDesdeSheets();
   } catch (err) {
     return { exito: false, mensaje: 'Error al cargar datos: ' + err.message };
   }
 }
 
 /**
- * Endpoint: guardar una nueva asignación en Google Sheets
+ * Endpoint: guardar nueva asignación (respuesta rápida sin releer toda la hoja)
  */
 function guardarAsignacionServidor(datos) {
   var lock = LockService.getScriptLock();
@@ -215,6 +255,7 @@ function guardarAsignacionServidor(datos) {
     var ss = obtenerSpreadsheet();
     var hojas = asegurarEstructura(ss);
 
+    var id = Number(datos.id) || Date.now();
     var actividad = String(datos.actividad || '').trim();
     var docente = String(datos.docente || '').trim();
     var plazo = String(datos.plazo || '15 días').trim();
@@ -226,7 +267,6 @@ function guardarAsignacionServidor(datos) {
       return { exito: false, mensaje: 'Por favor complete los campos requeridos.' };
     }
 
-    var id = Date.now();
     var fechaRegistro = Utilities.formatDate(new Date(), ZONA_HORARIA, 'dd/MM/yyyy HH:mm:ss');
 
     hojas.hojaAct.appendRow([
@@ -241,7 +281,20 @@ function guardarAsignacionServidor(datos) {
       fechaRegistro
     ]);
 
-    return leerEstadoCompleto();
+    actualizarCacheEnMemoria(function (estado) {
+      estado.asignaciones = estado.asignaciones || [];
+      estado.asignaciones.unshift({
+        id: id,
+        actividad: actividad,
+        docente: docente,
+        plazo: plazo,
+        fecha: fecha,
+        coordinador: coordinador,
+        nota: nota,
+        estado: 'Pendiente'
+      });
+    });
+    return { exito: true, id: id, sheetUrl: ss.getUrl() };
   } catch (err) {
     return { exito: false, mensaje: 'Error al guardar: ' + err.message };
   } finally {
@@ -252,7 +305,7 @@ function guardarAsignacionServidor(datos) {
 /**
  * Endpoint: cambiar estado Pendiente <-> Entregado
  */
-function cambiarEstadoServidor(id) {
+function cambiarEstadoServidor(id, nuevoEstadoEnviado) {
   var lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
@@ -260,20 +313,32 @@ function cambiarEstadoServidor(id) {
     var hojas = asegurarEstructura(ss);
     var lastRow = hojas.hojaAct.getLastRow();
 
+    var estadoAplicado = nuevoEstadoEnviado || '';
     if (lastRow >= 2) {
       var ids = hojas.hojaAct.getRange(2, 1, lastRow - 1, 1).getValues();
       for (var i = 0; i < ids.length; i++) {
         if (Number(ids[i][0]) === Number(id)) {
           var rowNum = i + 2;
-          var estadoActual = String(hojas.hojaAct.getRange(rowNum, 8).getValue() || 'Pendiente').trim();
-          var nuevoEstado = estadoActual === 'Pendiente' ? 'Entregado' : 'Pendiente';
-          hojas.hojaAct.getRange(rowNum, 8).setValue(nuevoEstado);
+          if (!estadoAplicado) {
+            var estadoActual = String(hojas.hojaAct.getRange(rowNum, 8).getValue() || 'Pendiente').trim();
+            estadoAplicado = estadoActual === 'Pendiente' ? 'Entregado' : 'Pendiente';
+          }
+          hojas.hojaAct.getRange(rowNum, 8).setValue(estadoAplicado);
           break;
         }
       }
     }
 
-    return leerEstadoCompleto();
+    if (estadoAplicado) {
+      actualizarCacheEnMemoria(function (estado) {
+        (estado.asignaciones || []).forEach(function (a) {
+          if (Number(a.id) === Number(id)) a.estado = estadoAplicado;
+        });
+      });
+    } else {
+      invalidarCache();
+    }
+    return { exito: true };
   } catch (err) {
     return { exito: false, mensaje: 'Error al cambiar estado: ' + err.message };
   } finally {
@@ -302,7 +367,12 @@ function eliminarAsignacionServidor(id) {
       }
     }
 
-    return leerEstadoCompleto();
+    actualizarCacheEnMemoria(function (estado) {
+      estado.asignaciones = (estado.asignaciones || []).filter(function (a) {
+        return Number(a.id) !== Number(id);
+      });
+    });
+    return { exito: true };
   } catch (err) {
     return { exito: false, mensaje: 'Error al eliminar: ' + err.message };
   } finally {
@@ -339,9 +409,13 @@ function agregarDocenteServidor(nombre) {
 
     if (!existe) {
       hojas.hojaDoc.appendRow([limpio]);
+      actualizarCacheEnMemoria(function (estado) {
+        estado.docentes = estado.docentes || [];
+        estado.docentes.push(limpio);
+      });
     }
 
-    return leerEstadoCompleto();
+    return { exito: true };
   } catch (err) {
     return { exito: false, mensaje: 'Error al agregar docente: ' + err.message };
   } finally {
@@ -350,13 +424,16 @@ function agregarDocenteServidor(nombre) {
 }
 
 /**
- * Endpoint: reiniciar el conteo de colores (rojo/verde) de todos los docentes para un nuevo ciclo
+ * Endpoint: reiniciar el conteo de colores (rojo/verde) de todos los docentes
  */
-function reiniciarAsignacionesServidor() {
+function reiniciarAsignacionesServidor(tsCliente) {
   try {
-    var props = PropertiesService.getScriptProperties();
-    props.setProperty('REINICIO_CONTEO_TS', String(Date.now()));
-    return leerEstadoCompleto();
+    var ts = Number(tsCliente) || Date.now();
+    PropertiesService.getScriptProperties().setProperty('REINICIO_CONTEO_TS', String(ts));
+    actualizarCacheEnMemoria(function (estado) {
+      estado.reinicioConteoTs = ts;
+    });
+    return { exito: true, reinicioConteoTs: ts };
   } catch (err) {
     return { exito: false, mensaje: 'Error al reiniciar asignaciones: ' + err.message };
   }
