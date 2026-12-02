@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Asignación de Docente - Informes de Actividades</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
       --primary: #9e1b18;
@@ -759,8 +760,8 @@
           <p class="subtitle">Selecciona una actividad para imprimir su acta o revisar la entrega</p>
         </div>
         <div class="header-btns">
-          <button type="button" class="btn btn-todas-actas btn-sm" onclick="imprimirTodasLasActas()" title="Generar e imprimir en un solo PDF todas las actas registradas como evidencias">
-            📚 Generar Todas las Actas (<span id="count-todas-actas">0</span>)
+          <button type="button" class="btn btn-todas-actas btn-sm" onclick="imprimirTodasLasActas()" title="Descargar automáticamente un solo PDF con todas las actas y enlaces clicables">
+            📚 Descargar Todas las Actas (<span id="count-todas-actas">0</span>)
           </button>
           <a href="https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing" target="_blank" class="btn btn-drive btn-sm" title="Abrir carpeta compartida de Google Drive">
             📁 Abrir Carpeta Drive
@@ -1219,10 +1220,10 @@
               <button
                 type="button"
                 class="btn btn-imprimir btn-sm"
-                title="Imprimir Acta Oficial con Firma del Coordinador"
+                title="Descargar automáticamente el Acta Oficial en PDF con enlaces clicables"
                 onclick="imprimirFormatoOficial(${item.id})"
               >
-                🖨️ Imprimir Acta
+                📄 Descargar PDF
               </button>
 
               <button
@@ -1253,8 +1254,258 @@
     }
 
     // =========================================================================
-    // GENERACIÓN E IMPRESIÓN OFICIAL (1 ACTA POR HOJA, SIN BANNER DE GOOGLE)
+    // GENERADOR DIRECTO DE PDF VECTORIAL CON ENLACES 100% CLICABLES (PC + MÓVIL)
     // =========================================================================
+    function envolverTextoPDF(doc, texto, maxWidth) {
+      const parrafos = String(texto || "").split(/\r?\n/);
+      const resultado = [];
+      parrafos.forEach(p => {
+        const iniciales = doc.splitTextToSize(p, maxWidth);
+        iniciales.forEach(linea => {
+          if (doc.getTextWidth(linea) <= maxWidth) {
+            resultado.push(linea);
+          } else {
+            let actual = "";
+            for (let i = 0; i < linea.length; i++) {
+              const prueba = actual + linea[i];
+              if (doc.getTextWidth(prueba) > maxWidth && actual.length > 0) {
+                resultado.push(actual);
+                actual = linea[i];
+              } else {
+                actual = prueba;
+              }
+            }
+            if (actual) resultado.push(actual);
+          }
+        });
+      });
+      return resultado.length > 0 ? resultado : [""];
+    }
+
+    function limpiarNombreArchivo(texto) {
+      return String(texto || "Acta")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .slice(0, 45) || "Acta";
+    }
+
+    function dibujarPaginaActaPDF(doc, item, fechaHoy) {
+      const marginL = 18;
+      const marginR = 18;
+      const pageW = 210;
+      const usableW = pageW - marginL - marginR; // 174mm
+      const leftW = 54;
+      const rightW = usableW - leftW; // 120mm
+      const rightX = marginL + leftW;
+
+      const fechaLimiteFormateada = formatearFecha(item.fecha);
+      const coordinadorNombre = item.coordinador && !item.coordinador.includes("Coordinador de Carrera, Mg.")
+        ? item.coordinador
+        : "Ing. Marco Vinicio Guevara Granizo, PhD.";
+
+      // 1. ENCABEZADO MEMBRETADO (LOGOS + TÍTULOS)
+      try {
+        doc.addImage(IMG_LOGO_ESPOCH, "PNG", marginL, 14, 12.1, 16);
+        doc.addImage(IMG_LOGO_FACULTAD, "PNG", marginL + 16, 14, 17.8, 16);
+        doc.addImage(IMG_LOGO_CARRERA, "PNG", marginL + 37.5, 14, 17.3, 16);
+      } catch (e) {}
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13.5);
+      doc.setTextColor(158, 27, 24);
+      doc.text("ESPOCH", pageW - marginR, 19.5, { align: "right" });
+
+      doc.setFontSize(10.5);
+      doc.setTextColor(26, 32, 44);
+      doc.text("FACULTAD DE MECÁNICA", pageW - marginR, 24.8, { align: "right" });
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9.2);
+      doc.setTextColor(74, 85, 104);
+      doc.text("CARRERA DE INGENIERÍA MECÁNICA", pageW - marginR, 29.5, { align: "right" });
+
+      doc.setDrawColor(158, 27, 24);
+      doc.setLineWidth(0.75);
+      doc.line(marginL, 34, pageW - marginR, 34);
+
+      // 2. TÍTULO PRINCIPAL
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(13.5);
+      doc.setTextColor(0, 0, 0);
+      doc.text("DESIGNACIÓN DE DOCENTE ENCARGADO DE INFORME", pageW / 2, 45, { align: "center" });
+
+      doc.setFontSize(9.2);
+      doc.setTextColor(74, 85, 104);
+      doc.text("ACTIVIDADES COMPLEMENTARIAS  •  PERÍODO ACADÉMICO 2026 - 2027", pageW / 2, 51, { align: "center" });
+
+      // 3. TABLA OFICIAL CON ENLACES 100% CLICABLES
+      const filas = [
+        { label: "ACTIVIDAD COMPLEMENTARIA:", valor: item.actividad, bold: true },
+        { label: "DOCENTE RESPONSABLE:", valor: item.docente, bold: true },
+        { label: "TIEMPO ASIGNADO:", valor: item.plazo || "15 días posteriores", bold: true },
+        { label: "FECHA LÍMITE DE ENTREGA:", valor: fechaLimiteFormateada, bold: true },
+        { label: "ESTADO ACTUAL:", valor: item.estado === "Pendiente" ? "Pendiente de entrega de informe" : "Informe Entregado", bold: false },
+        { label: "INSTRUCCIONES / DETALLES:", valor: item.nota || "Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.", bold: false },
+        { label: "FORMATO DEL INFORME:", valor: URL_FORMATO_INFORME, url: URL_FORMATO_INFORME },
+        { label: "ENLACE PARA SUBIR EL INFORME:", valor: URL_SUBIR_INFORME, url: URL_SUBIR_INFORME },
+        { label: "FECHA DE EMISIÓN:", valor: "Riobamba, " + fechaHoy, bold: false }
+      ];
+
+      let y = 58;
+      const padX = 3.5;
+      const padY = 3.2;
+      const lineH = 4.6;
+
+      filas.forEach(fila => {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.8);
+        const leftLines = envolverTextoPDF(doc, fila.label, leftW - padX * 2);
+
+        const isUrl = Boolean(fila.url);
+        doc.setFont("helvetica", fila.bold ? "bold" : "normal");
+        doc.setFontSize(isUrl ? 8.3 : 9.4);
+        const valLineH = isUrl ? 4.2 : lineH;
+        const rightLines = envolverTextoPDF(doc, fila.valor, rightW - padX * 2);
+
+        const leftBlockH = leftLines.length * lineH;
+        const rightBlockH = rightLines.length * valLineH;
+        const rowH = Math.max(10.5, Math.max(leftBlockH, rightBlockH) + padY * 2);
+
+        // Fondo de columna izquierda
+        doc.setFillColor(247, 250, 252);
+        doc.setDrawColor(113, 128, 150);
+        doc.setLineWidth(0.25);
+        doc.rect(marginL, y, leftW, rowH, "FD");
+
+        // Celda derecha
+        doc.setFillColor(255, 255, 255);
+        doc.rect(rightX, y, rightW, rowH, "FD");
+
+        // Texto columna izquierda (centrado verticalmente)
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.8);
+        doc.setTextColor(26, 32, 44);
+        const startLeftY = y + (rowH - ((leftLines.length - 1) * lineH + 3.0)) / 2 + 2.7;
+        leftLines.forEach((ln, idx) => {
+          doc.text(ln, marginL + padX, startLeftY + idx * lineH);
+        });
+
+        // Texto columna derecha
+        doc.setFont("helvetica", fila.bold ? "bold" : "normal");
+        doc.setFontSize(isUrl ? 8.3 : 9.4);
+        const capH = isUrl ? 2.8 : 3.1;
+        const startRightY = y + (rowH - ((rightLines.length - 1) * valLineH + capH)) / 2 + (capH - 0.2);
+
+        if (isUrl) {
+          doc.setTextColor(26, 74, 138);
+          doc.setDrawColor(26, 74, 138);
+          doc.setLineWidth(0.2);
+          rightLines.forEach((ln, idx) => {
+            const ly = startRightY + idx * valLineH;
+            doc.text(ln, rightX + padX, ly);
+            const w = doc.getTextWidth(ln);
+            doc.line(rightX + padX, ly + 0.7, rightX + padX + w, ly + 0.7);
+          });
+          // Anotación PDF nativa de hipervínculo cubriendo toda la celda (100% clicable en celular y PC)
+          doc.link(rightX, y, rightW, rowH, { url: fila.url });
+        } else {
+          doc.setTextColor(0, 0, 0);
+          rightLines.forEach((ln, idx) => {
+            doc.text(ln, rightX + padX, startRightY + idx * valLineH);
+          });
+        }
+
+        y += rowH;
+      });
+
+      // 4. TEXTO NORMATIVO INSTITUCIONAL
+      y += 9;
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(0, 0, 0);
+      const textoNormativo = "De conformidad con la reglamentación académica vigente de la Escuela Superior Politécnica de Chimborazo y los lineamientos de la Facultad de Mecánica, se formaliza la presente designación para que el docente remita el respectivo Informe Final de Actividad Complementaria a la Coordinación de Carrera dentro del tiempo y plazo establecido.";
+      const normLines = doc.splitTextToSize(textoNormativo, usableW);
+      doc.text(normLines, marginL, y, { align: "justify", maxWidth: usableW, lineHeightFactor: 1.45 });
+      y += normLines.length * 5.2 + 8;
+
+      // 5. FIRMA OFICIAL DEL COORDINADOR (GARANTIZADA EN LA MISMA HOJA A4)
+      const signLineY = Math.min(Math.max(y + 24, 225), 258);
+      const centerX = pageW / 2;
+
+      try {
+        // Firma centrada sobre la línea (proporción exacta 377x147 -> 58mm x 22.6mm)
+        doc.addImage(IMG_FIRMA_COORDINADOR, "PNG", centerX - 29, signLineY - 20.5, 58, 22.6);
+      } catch (e) {}
+
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.45);
+      doc.line(centerX - 42, signLineY, centerX + 42, signLineY);
+
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.setTextColor(0, 0, 0);
+      doc.text(coordinadorNombre, centerX, signLineY + 5.2, { align: "center" });
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(45, 55, 72);
+      doc.text("Coordinador(a) de Carrera", centerX, signLineY + 9.8, { align: "center" });
+      doc.text("Comisión de Actividades Complementarias", centerX, signLineY + 14.2, { align: "center" });
+    }
+
+    function imprimirFormatoOficial(id) {
+      const item = asignaciones.find(a => a.id === id);
+      if (!item) return;
+
+      const fechaHoy = new Date().toLocaleDateString("es-EC", {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+
+      if (window.jspdf && window.jspdf.jsPDF) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        dibujarPaginaActaPDF(doc, item, fechaHoy);
+        const nombreArchivo = "Acta_" + limpiarNombreArchivo(item.docente) + "_" + (item.fecha || "ESPOCH") + ".pdf";
+        doc.save(nombreArchivo);
+        return;
+      }
+
+      // Fallback solo si no hubo conexión para cargar jsPDF
+      const html = construirHtmlActa(item, fechaHoy);
+      abrirVentanaImpresionLimpia(html, "Acta - " + item.actividad);
+    }
+
+    function imprimirTodasLasActas() {
+      if (asignaciones.length === 0) {
+        alert("No hay actividades registradas para generar actas.");
+        return;
+      }
+
+      const fechaHoy = new Date().toLocaleDateString("es-EC", {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+
+      if (window.jspdf && window.jspdf.jsPDF) {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        asignaciones.forEach((item, index) => {
+          if (index > 0) doc.addPage();
+          dibujarPaginaActaPDF(doc, item, fechaHoy);
+        });
+        const fechaArchivo = new Date().toISOString().split("T")[0];
+        doc.save("Todas_las_Actas_Evidencias_" + fechaArchivo + ".pdf");
+        return;
+      }
+
+      const html = asignaciones.map(item => construirHtmlActa(item, fechaHoy)).join("");
+      abrirVentanaImpresionLimpia(html, "Todas las Actas - Evidencias ESPOCH");
+    }
+
     function construirHtmlActa(item, fechaHoy) {
       const fechaLimiteFormateada = formatearFecha(item.fecha);
       const coordinadorNombre = item.coordinador && !item.coordinador.includes("Coordinador de Carrera, Mg.")
@@ -1275,62 +1526,27 @@
               <h4>CARRERA DE INGENIERÍA MECÁNICA</h4>
             </div>
           </div>
-
           <div class="doc-print-title-box">
             <h1>DESIGNACIÓN DE DOCENTE ENCARGADO DE INFORME</h1>
             <p>ACTIVIDADES COMPLEMENTARIAS • PERÍODO ACADÉMICO 2026 - 2027</p>
           </div>
-
           <table class="doc-print-table">
-            <tr>
-              <th>ACTIVIDAD COMPLEMENTARIA:</th>
-              <td><strong>${escaparHtml(item.actividad)}</strong></td>
-            </tr>
-            <tr>
-              <th>DOCENTE RESPONSABLE:</th>
-              <td><strong>${escaparHtml(item.docente)}</strong></td>
-            </tr>
-            <tr>
-              <th>TIEMPO ASIGNADO:</th>
-              <td><strong>${escaparHtml(item.plazo || '15 días posteriores')}</strong></td>
-            </tr>
-            <tr>
-              <th>FECHA LÍMITE DE ENTREGA:</th>
-              <td><strong>${fechaLimiteFormateada}</strong></td>
-            </tr>
-            <tr>
-              <th>ESTADO ACTUAL:</th>
-              <td>${item.estado === 'Pendiente' ? 'Pendiente de entrega de informe' : 'Informe Entregado'}</td>
-            </tr>
-            <tr>
-              <th>INSTRUCCIONES / DETALLES:</th>
-              <td>${escaparHtml(item.nota || 'Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.')}</td>
-            </tr>
-            <tr>
-              <th>FORMATO DEL INFORME:</th>
-              <td><a href="${URL_FORMATO_INFORME}" target="_blank">${URL_FORMATO_INFORME}</a></td>
-            </tr>
-            <tr>
-              <th>ENLACE PARA SUBIR EL INFORME:</th>
-              <td><a href="${URL_SUBIR_INFORME}" target="_blank">${URL_SUBIR_INFORME}</a></td>
-            </tr>
-            <tr>
-              <th>FECHA DE EMISIÓN:</th>
-              <td>Riobamba, ${fechaHoy}</td>
-            </tr>
+            <tr><th>ACTIVIDAD COMPLEMENTARIA:</th><td><strong>${escaparHtml(item.actividad)}</strong></td></tr>
+            <tr><th>DOCENTE RESPONSABLE:</th><td><strong>${escaparHtml(item.docente)}</strong></td></tr>
+            <tr><th>TIEMPO ASIGNADO:</th><td><strong>${escaparHtml(item.plazo || '15 días posteriores')}</strong></td></tr>
+            <tr><th>FECHA LÍMITE DE ENTREGA:</th><td><strong>${fechaLimiteFormateada}</strong></td></tr>
+            <tr><th>ESTADO ACTUAL:</th><td>${item.estado === 'Pendiente' ? 'Pendiente de entrega de informe' : 'Informe Entregado'}</td></tr>
+            <tr><th>INSTRUCCIONES / DETALLES:</th><td>${escaparHtml(item.nota || 'Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.')}</td></tr>
+            <tr><th>FORMATO DEL INFORME:</th><td><a href="${URL_FORMATO_INFORME}" target="_blank">${URL_FORMATO_INFORME}</a></td></tr>
+            <tr><th>ENLACE PARA SUBIR EL INFORME:</th><td><a href="${URL_SUBIR_INFORME}" target="_blank">${URL_SUBIR_INFORME}</a></td></tr>
+            <tr><th>FECHA DE EMISIÓN:</th><td>Riobamba, ${fechaHoy}</td></tr>
           </table>
-
           <div class="doc-print-body">
-            <p>
-              De conformidad con la reglamentación académica vigente de la <strong>Escuela Superior Politécnica de Chimborazo</strong> y los lineamientos de la <strong>Facultad de Mecánica</strong>, se formaliza la presente designación para que el docente remita el respectivo <strong>Informe Final de Actividad Complementaria</strong> a la Coordinación de Carrera dentro del tiempo y plazo establecido.
-            </p>
+            <p>De conformidad con la reglamentación académica vigente de la <strong>Escuela Superior Politécnica de Chimborazo</strong> y los lineamientos de la <strong>Facultad de Mecánica</strong>, se formaliza la presente designación para que el docente remita el respectivo <strong>Informe Final de Actividad Complementaria</strong> a la Coordinación de Carrera dentro del tiempo y plazo establecido.</p>
           </div>
-
           <div class="doc-print-signatures">
             <div class="doc-print-sign-col">
-              <div class="doc-print-signature-img-box">
-                <img src="${IMG_FIRMA_COORDINADOR}" alt="Firma Coordinador" class="doc-print-signature-img">
-              </div>
+              <div class="doc-print-signature-img-box"><img src="${IMG_FIRMA_COORDINADOR}" alt="Firma Coordinador" class="doc-print-signature-img"></div>
               <div class="doc-print-line">
                 <div class="doc-print-name">${escaparHtml(coordinadorNombre)}</div>
                 <div class="doc-print-role">Coordinador(a) de Carrera<br>Comisión de Actividades Complementarias</div>
@@ -1341,170 +1557,9 @@
       `;
     }
 
-    function abrirVentanaImpresionLimpia(htmlActas, tituloDoc) {
-      const printWin = window.open("", "_blank");
-      if (!printWin) {
-        // Fallback si el navegador bloquea ventanas emergentes
-        document.getElementById("formato-impresion").innerHTML = htmlActas;
-        setTimeout(() => window.print(), 250);
-        return;
-      }
-
-      printWin.document.open();
-      printWin.document.write(`<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <title>${escaparHtml(tituloDoc)}</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: 'Segoe UI', Arial, sans-serif;
-      background: #ffffff;
-      color: #000000;
-      margin: 0;
-      padding: 0;
-    }
-    .acta-page {
-      width: 100%;
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 10mm 14mm;
-      page-break-inside: avoid;
-      break-inside: avoid;
-      page-break-after: always;
-      break-after: page;
-    }
-    .acta-page:last-child {
-      page-break-after: auto;
-      break-after: auto;
-    }
-    .doc-print-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-bottom: 2px solid #9e1b18;
-      padding-bottom: 10px;
-      margin-bottom: 16px;
-    }
-    .doc-print-logos { display: flex; align-items: center; gap: 14px; }
-    .doc-print-logo { height: 48px; object-fit: contain; }
-    .doc-print-titles { text-align: right; }
-    .doc-print-titles h2 { font-size: 13pt; font-weight: 800; color: #9e1b18; margin: 0; }
-    .doc-print-titles h3 { font-size: 10.5pt; font-weight: 700; margin: 2px 0 0 0; color: #1a202c; }
-    .doc-print-titles h4 { font-size: 9.2pt; font-weight: 600; margin: 0; color: #4a5568; }
-    .doc-print-title-box { text-align: center; margin: 14px 0 18px 0; }
-    .doc-print-title-box h1 { font-size: 13pt; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
-    .doc-print-title-box p { font-size: 9.2pt; font-weight: 600; color: #4a5568; margin-top: 3px; }
-    .doc-print-table { width: 100%; border-collapse: collapse; margin-bottom: 18px; }
-    .doc-print-table th, .doc-print-table td {
-      border: 1px solid #718096;
-      padding: 7.5px 10px;
-      font-size: 9.5pt;
-      vertical-align: middle;
-      line-height: 1.32;
-    }
-    .doc-print-table td a {
-      color: #1a365d;
-      font-size: 8.4pt;
-      word-break: break-all;
-      line-height: 1.2;
-      display: block;
-    }
-    .doc-print-table th {
-      background-color: #f7fafc;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-      width: 28%;
-      font-weight: 700;
-      text-align: left;
-    }
-    .doc-print-body {
-      margin-bottom: 18px;
-      text-align: justify;
-      font-size: 9.8pt;
-      line-height: 1.42;
-    }
-    .doc-print-signatures {
-      display: flex;
-      justify-content: center;
-      margin-top: 30px;
-      page-break-inside: avoid;
-      break-inside: avoid;
-    }
-    .doc-print-sign-col {
-      width: 52%;
-      max-width: 320px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
-    .doc-print-signature-img-box {
-      height: 72px;
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      margin-bottom: -10px;
-    }
-    .doc-print-signature-img {
-      max-height: 78px;
-      max-width: 195px;
-      object-fit: contain;
-    }
-    .doc-print-line {
-      border-top: 1.5px solid #000000;
-      padding-top: 6px;
-      width: 100%;
-    }
-    .doc-print-name { font-weight: 700; font-size: 9.8pt; }
-    .doc-print-role { font-size: 8.8pt; color: #2d3748; margin-top: 2px; }
-    @page { size: A4 portrait; margin: 10mm 12mm; }
-    @media print {
-      .acta-page { max-width: 100%; padding: 0; }
-    }
-  </style>
-</head>
-<body>
-  ${htmlActas}
-  <script>
-    window.onload = function() {
-      setTimeout(function() { window.print(); }, 250);
-    };
-  <\/script>
-</body>
-</html>`);
-      printWin.document.close();
-    }
-
-    function imprimirFormatoOficial(id) {
-      const item = asignaciones.find(a => a.id === id);
-      if (!item) return;
-
-      const fechaHoy = new Date().toLocaleDateString("es-EC", {
-        year: "numeric",
-        month: "long",
-        day: "numeric"
-      });
-
-      const html = construirHtmlActa(item, fechaHoy);
-      abrirVentanaImpresionLimpia(html, "Acta - " + item.actividad);
-    }
-
-    function imprimirTodasLasActas() {
-      if (asignaciones.length === 0) {
-        alert("No hay actividades registradas para generar actas.");
-        return;
-      }
-
-      const fechaHoy = new Date().toLocaleDateString("es-EC", {
-        year: "numeric",
-        month: "long",
-        day: "numeric"
-      });
-
-      const html = asignaciones.map(item => construirHtmlActa(item, fechaHoy)).join("");
-      abrirVentanaImpresionLimpia(html, "Todas las Actas - Evidencias ESPOCH");
+    function abrirVentanaImpresionLimpia(htmlActas) {
+      document.getElementById("formato-impresion").innerHTML = htmlActas;
+      setTimeout(() => window.print(), 250);
     }
 
     function formatearFecha(fechaStr) {

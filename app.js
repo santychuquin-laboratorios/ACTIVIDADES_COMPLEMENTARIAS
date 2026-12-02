@@ -343,10 +343,10 @@ function renderLista() {
           <button 
             type="button" 
             class="btn btn-imprimir btn-sm" 
-            title="Imprimir Acta Oficial con Firma del Coordinador"
+            title="Descargar automáticamente el Acta Oficial en PDF con enlaces clicables"
             onclick="imprimirFormatoOficial(${item.id})"
           >
-            🖨️ Imprimir Acta
+            📄 Descargar PDF
           </button>
 
           <button 
@@ -377,8 +377,262 @@ function filtrarLista() {
 }
 
 // ============================================================================
-// IMPRESIÓN DEL FORMATO OFICIAL INSTITUCIONAL CON FIRMA DEL COORDINADOR
+// GENERACIÓN AUTOMÁTICA DE PDF VECTORIAL CON ENLACES 100% CLICABLES (PC + MÓVIL)
 // ============================================================================
+const URL_FORMATO_INFORME = "https://drive.google.com/drive/folders/1VfmI5w_PtkwJsLHZLhsXW3I1HNftZIyK?usp=sharing";
+const URL_SUBIR_INFORME = "https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing";
+
+function envolverTextoPDF(doc, texto, maxWidth) {
+  const parrafos = String(texto || "").split(/\r?\n/);
+  const resultado = [];
+  parrafos.forEach(p => {
+    const iniciales = doc.splitTextToSize(p, maxWidth);
+    iniciales.forEach(linea => {
+      if (doc.getTextWidth(linea) <= maxWidth) {
+        resultado.push(linea);
+      } else {
+        let actual = "";
+        for (let i = 0; i < linea.length; i++) {
+          const prueba = actual + linea[i];
+          if (doc.getTextWidth(prueba) > maxWidth && actual.length > 0) {
+            resultado.push(actual);
+            actual = linea[i];
+          } else {
+            actual = prueba;
+          }
+        }
+        if (actual) resultado.push(actual);
+      }
+    });
+  });
+  return resultado.length > 0 ? resultado : [""];
+}
+
+function limpiarNombreArchivo(texto) {
+  return String(texto || "Acta")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 45) || "Acta";
+}
+
+function dibujarPaginaActaPDF(doc, item, fechaHoy) {
+  const marginL = 18;
+  const marginR = 18;
+  const pageW = 210;
+  const usableW = pageW - marginL - marginR; // 174mm
+  const leftW = 54;
+  const rightW = usableW - leftW; // 120mm
+  const rightX = marginL + leftW;
+
+  const fechaLimiteFormateada = formatearFecha(item.fecha);
+  const coordinadorNombre = item.coordinador && !item.coordinador.includes("Coordinador de Carrera, Mg.")
+    ? item.coordinador
+    : "Ing. Marco Vinicio Guevara Granizo, PhD.";
+
+  // 1. ENCABEZADO MEMBRETADO (LOGOS + TÍTULOS)
+  try {
+    if (typeof IMG_LOGO_ESPOCH !== "undefined") doc.addImage(IMG_LOGO_ESPOCH, "PNG", marginL, 14, 12.1, 16);
+    if (typeof IMG_LOGO_FACULTAD !== "undefined") doc.addImage(IMG_LOGO_FACULTAD, "PNG", marginL + 16, 14, 17.8, 16);
+    if (typeof IMG_LOGO_CARRERA !== "undefined") doc.addImage(IMG_LOGO_CARRERA, "PNG", marginL + 37.5, 14, 17.3, 16);
+  } catch (e) {}
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13.5);
+  doc.setTextColor(158, 27, 24);
+  doc.text("ESPOCH", pageW - marginR, 19.5, { align: "right" });
+
+  doc.setFontSize(10.5);
+  doc.setTextColor(26, 32, 44);
+  doc.text("FACULTAD DE MECÁNICA", pageW - marginR, 24.8, { align: "right" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9.2);
+  doc.setTextColor(74, 85, 104);
+  doc.text("CARRERA DE INGENIERÍA MECÁNICA", pageW - marginR, 29.5, { align: "right" });
+
+  doc.setDrawColor(158, 27, 24);
+  doc.setLineWidth(0.75);
+  doc.line(marginL, 34, pageW - marginR, 34);
+
+  // 2. TÍTULO PRINCIPAL
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(13.5);
+  doc.setTextColor(0, 0, 0);
+  doc.text("DESIGNACIÓN DE DOCENTE ENCARGADO DE INFORME", pageW / 2, 45, { align: "center" });
+
+  doc.setFontSize(9.2);
+  doc.setTextColor(74, 85, 104);
+  doc.text("ACTIVIDADES COMPLEMENTARIAS  •  PERÍODO ACADÉMICO 2026 - 2027", pageW / 2, 51, { align: "center" });
+
+  // 3. TABLA OFICIAL CON ENLACES 100% CLICABLES
+  const filas = [
+    { label: "ACTIVIDAD COMPLEMENTARIA:", valor: item.actividad, bold: true },
+    { label: "DOCENTE RESPONSABLE:", valor: item.docente, bold: true },
+    { label: "TIEMPO ASIGNADO:", valor: item.plazo || "15 días posteriores", bold: true },
+    { label: "FECHA LÍMITE DE ENTREGA:", valor: fechaLimiteFormateada, bold: true },
+    { label: "ESTADO ACTUAL:", valor: item.estado === "Pendiente" ? "Pendiente de entrega de informe" : "Informe Entregado", bold: false },
+    { label: "INSTRUCCIONES / DETALLES:", valor: item.nota || "Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.", bold: false },
+    { label: "FORMATO DEL INFORME:", valor: URL_FORMATO_INFORME, url: URL_FORMATO_INFORME },
+    { label: "ENLACE PARA SUBIR EL INFORME:", valor: URL_SUBIR_INFORME, url: URL_SUBIR_INFORME },
+    { label: "FECHA DE EMISIÓN:", valor: "Riobamba, " + fechaHoy, bold: false }
+  ];
+
+  let y = 58;
+  const padX = 3.5;
+  const padY = 3.2;
+  const lineH = 4.6;
+
+  filas.forEach(fila => {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.8);
+    const leftLines = envolverTextoPDF(doc, fila.label, leftW - padX * 2);
+
+    const isUrl = Boolean(fila.url);
+    doc.setFont("helvetica", fila.bold ? "bold" : "normal");
+    doc.setFontSize(isUrl ? 8.3 : 9.4);
+    const valLineH = isUrl ? 4.2 : lineH;
+    const rightLines = envolverTextoPDF(doc, fila.valor, rightW - padX * 2);
+
+    const leftBlockH = leftLines.length * lineH;
+    const rightBlockH = rightLines.length * valLineH;
+    const rowH = Math.max(10.5, Math.max(leftBlockH, rightBlockH) + padY * 2);
+
+    doc.setFillColor(247, 250, 252);
+    doc.setDrawColor(113, 128, 150);
+    doc.setLineWidth(0.25);
+    doc.rect(marginL, y, leftW, rowH, "FD");
+
+    doc.setFillColor(255, 255, 255);
+    doc.rect(rightX, y, rightW, rowH, "FD");
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8.8);
+    doc.setTextColor(26, 32, 44);
+    const startLeftY = y + (rowH - ((leftLines.length - 1) * lineH + 3.0)) / 2 + 2.7;
+    leftLines.forEach((ln, idx) => {
+      doc.text(ln, marginL + padX, startLeftY + idx * lineH);
+    });
+
+    doc.setFont("helvetica", fila.bold ? "bold" : "normal");
+    doc.setFontSize(isUrl ? 8.3 : 9.4);
+    const capH = isUrl ? 2.8 : 3.1;
+    const startRightY = y + (rowH - ((rightLines.length - 1) * valLineH + capH)) / 2 + (capH - 0.2);
+
+    if (isUrl) {
+      doc.setTextColor(26, 74, 138);
+      doc.setDrawColor(26, 74, 138);
+      doc.setLineWidth(0.2);
+      rightLines.forEach((ln, idx) => {
+        const ly = startRightY + idx * valLineH;
+        doc.text(ln, rightX + padX, ly);
+        const w = doc.getTextWidth(ln);
+        doc.line(rightX + padX, ly + 0.7, rightX + padX + w, ly + 0.7);
+      });
+      doc.link(rightX, y, rightW, rowH, { url: fila.url });
+    } else {
+      doc.setTextColor(0, 0, 0);
+      rightLines.forEach((ln, idx) => {
+        doc.text(ln, rightX + padX, startRightY + idx * valLineH);
+      });
+    }
+
+    y += rowH;
+  });
+
+  // 4. TEXTO NORMATIVO INSTITUCIONAL
+  y += 9;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10);
+  doc.setTextColor(0, 0, 0);
+  const textoNormativo = "De conformidad con la reglamentación académica vigente de la Escuela Superior Politécnica de Chimborazo y los lineamientos de la Facultad de Mecánica, se formaliza la presente designación para que el docente remita el respectivo Informe Final de Actividad Complementaria a la Coordinación de Carrera dentro del tiempo y plazo establecido.";
+  const normLines = doc.splitTextToSize(textoNormativo, usableW);
+  doc.text(normLines, marginL, y, { align: "justify", maxWidth: usableW, lineHeightFactor: 1.45 });
+  y += normLines.length * 5.2 + 8;
+
+  // 5. FIRMA OFICIAL DEL COORDINADOR (GARANTIZADA EN LA MISMA HOJA A4)
+  const signLineY = Math.min(Math.max(y + 24, 225), 258);
+  const centerX = pageW / 2;
+
+  try {
+    if (typeof FIRMA_COORDINADOR_B64 !== "undefined" && FIRMA_COORDINADOR_B64) {
+      doc.addImage(FIRMA_COORDINADOR_B64, "PNG", centerX - 29, signLineY - 20.5, 58, 22.6);
+    }
+  } catch (e) {}
+
+  doc.setDrawColor(0, 0, 0);
+  doc.setLineWidth(0.45);
+  doc.line(centerX - 42, signLineY, centerX + 42, signLineY);
+
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(10);
+  doc.setTextColor(0, 0, 0);
+  doc.text(coordinadorNombre, centerX, signLineY + 5.2, { align: "center" });
+
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(45, 55, 72);
+  doc.text("Coordinador(a) de Carrera", centerX, signLineY + 9.8, { align: "center" });
+  doc.text("Comisión de Actividades Complementarias", centerX, signLineY + 14.2, { align: "center" });
+}
+
+function imprimirFormatoOficial(id) {
+  const item = asignaciones.find(a => a.id === id);
+  if (!item) return;
+
+  const fechaHoy = new Date().toLocaleDateString("es-EC", {
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+
+  if (window.jspdf && window.jspdf.jsPDF) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    dibujarPaginaActaPDF(doc, item, fechaHoy);
+    const nombreArchivo = "Acta_" + limpiarNombreArchivo(item.docente) + "_" + (item.fecha || "ESPOCH") + ".pdf";
+    doc.save(nombreArchivo);
+    return;
+  }
+
+  // Fallback a impresión clásica si no hubo conexión para cargar jsPDF
+  const formatoContainer = document.getElementById("formato-impresion");
+  formatoContainer.innerHTML = construirHtmlActa(item, fechaHoy);
+  setTimeout(() => window.print(), 250);
+}
+
+// Generar y descargar en un solo PDF todas las actas registradas (Pendientes + Entregados) como evidencias
+function imprimirTodasLasActas() {
+  if (asignaciones.length === 0) {
+    alert("No hay actividades registradas para generar actas.");
+    return;
+  }
+
+  const fechaHoy = new Date().toLocaleDateString("es-EC", {
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+
+  if (window.jspdf && window.jspdf.jsPDF) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+    asignaciones.forEach((item, index) => {
+      if (index > 0) doc.addPage();
+      dibujarPaginaActaPDF(doc, item, fechaHoy);
+    });
+    const fechaArchivo = new Date().toISOString().split("T")[0];
+    doc.save("Todas_las_Actas_Evidencias_" + fechaArchivo + ".pdf");
+    return;
+  }
+
+  const formatoContainer = document.getElementById("formato-impresion");
+  formatoContainer.innerHTML = asignaciones
+    .map(item => construirHtmlActa(item, fechaHoy))
+    .join("");
+  setTimeout(() => window.print(), 300);
+}
+
 function construirHtmlActa(item, fechaHoy) {
   const fechaLimiteFormateada = formatearFecha(item.fecha);
   const coordinadorNombre = item.coordinador && !item.coordinador.includes("Coordinador de Carrera, Mg.")
@@ -472,49 +726,6 @@ function construirHtmlActa(item, fechaHoy) {
       </div>
     </div>
   `;
-}
-
-function imprimirFormatoOficial(id) {
-  const item = asignaciones.find(a => a.id === id);
-  if (!item) return;
-
-  const formatoContainer = document.getElementById("formato-impresion");
-  const fechaHoy = new Date().toLocaleDateString("es-EC", {
-    year: "numeric",
-    month: "long",
-    day: "numeric"
-  });
-
-  formatoContainer.innerHTML = construirHtmlActa(item, fechaHoy);
-
-  // Disparar ventana de impresión del navegador
-  setTimeout(() => {
-    window.print();
-  }, 250);
-}
-
-// Generar en un solo documento PDF todas las actas registradas (Pendientes + Entregados) como evidencias
-function imprimirTodasLasActas() {
-  if (asignaciones.length === 0) {
-    alert("No hay actividades registradas para generar actas.");
-    return;
-  }
-
-  const formatoContainer = document.getElementById("formato-impresion");
-  const fechaHoy = new Date().toLocaleDateString("es-EC", {
-    year: "numeric",
-    month: "long",
-    day: "numeric"
-  });
-
-  formatoContainer.innerHTML = asignaciones
-    .map(item => construirHtmlActa(item, fechaHoy))
-    .join("");
-
-  // Disparar ventana de impresión / Guardar como PDF con todas las actas (1 acta por hoja)
-  setTimeout(() => {
-    window.print();
-  }, 300);
 }
 
 // Formato de fecha DD/MM/AAAA
