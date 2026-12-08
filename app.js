@@ -466,6 +466,7 @@ function dibujarPaginaActaPDF(doc, item, fechaHoy) {
   doc.text("ACTIVIDADES COMPLEMENTARIAS  •  PERÍODO ACADÉMICO 2026 - 2027", pageW / 2, 51, { align: "center" });
 
   // 3. TABLA OFICIAL CON ENLACES 100% CLICABLES
+  const incluirFormato = incluirFormatoInformeEnActa();
   const filas = [
     { label: "ACTIVIDAD COMPLEMENTARIA:", valor: item.actividad, bold: true },
     { label: "DOCENTE RESPONSABLE:", valor: item.docente, bold: true },
@@ -473,7 +474,7 @@ function dibujarPaginaActaPDF(doc, item, fechaHoy) {
     { label: "FECHA LÍMITE DE ENTREGA:", valor: fechaLimiteFormateada, bold: true },
     { label: "ESTADO ACTUAL:", valor: item.estado === "Pendiente" ? "Pendiente de entrega de informe" : "Informe Entregado", bold: false },
     { label: "INSTRUCCIONES / DETALLES:", valor: item.nota || "Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.", bold: false },
-    { label: "FORMATO DEL INFORME:", valor: URL_FORMATO_INFORME, url: URL_FORMATO_INFORME },
+    ...(incluirFormato ? [{ label: "FORMATO DEL INFORME:", valor: URL_FORMATO_INFORME, url: URL_FORMATO_INFORME }] : []),
     { label: "ENLACE PARA SUBIR EL INFORME:", valor: URL_SUBIR_INFORME, url: URL_SUBIR_INFORME },
     { label: "FECHA DE EMISIÓN:", valor: "Riobamba, " + fechaHoy, bold: false }
   ];
@@ -633,6 +634,11 @@ function imprimirTodasLasActas() {
   setTimeout(() => window.print(), 300);
 }
 
+function incluirFormatoInformeEnActa() {
+  const chk = document.getElementById("toggle-formato-informe");
+  return chk ? chk.checked : true;
+}
+
 function construirHtmlActa(item, fechaHoy) {
   const fechaLimiteFormateada = formatearFecha(item.fecha);
   const coordinadorNombre = item.coordinador && !item.coordinador.includes("Coordinador de Carrera, Mg.")
@@ -642,6 +648,13 @@ function construirHtmlActa(item, fechaHoy) {
   const firmaSrc = (typeof FIRMA_COORDINADOR_B64 !== "undefined" && FIRMA_COORDINADOR_B64)
     ? FIRMA_COORDINADOR_B64
     : "assets/firma-coordinador.png";
+
+  const filaFormatoHtml = incluirFormatoInformeEnActa()
+    ? `<tr>
+          <th>FORMATO DEL INFORME:</th>
+          <td><a href="${URL_FORMATO_INFORME}" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">${URL_FORMATO_INFORME}</a></td>
+        </tr>`
+    : "";
 
   return `
     <div class="acta-page">
@@ -691,13 +704,10 @@ function construirHtmlActa(item, fechaHoy) {
           <th>INSTRUCCIONES / DETALLES:</th>
           <td>${item.nota || 'Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.'}</td>
         </tr>
-        <tr>
-          <th>FORMATO DEL INFORME:</th>
-          <td><a href="https://drive.google.com/drive/folders/1VfmI5w_PtkwJsLHZLhsXW3I1HNftZIyK?usp=sharing" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">https://drive.google.com/drive/folders/1VfmI5w_PtkwJsLHZLhsXW3I1HNftZIyK?usp=sharing</a></td>
-        </tr>
+        ${filaFormatoHtml}
         <tr>
           <th>ENLACE PARA SUBIR EL INFORME:</th>
-          <td><a href="https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">https://drive.google.com/drive/folders/1IXPQAFpnb5oLa37xeZjwm87hppxqVibJ?usp=sharing</a></td>
+          <td><a href="${URL_SUBIR_INFORME}" target="_blank" style="color: #1a365d; word-break: break-all; font-size: 9.2pt;">${URL_SUBIR_INFORME}</a></td>
         </tr>
         <tr>
           <th>FECHA DE EMISIÓN:</th>

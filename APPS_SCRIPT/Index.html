@@ -397,6 +397,69 @@
       font-weight: 700;
     }
 
+    /* INTERRUPTOR OPCIÓN FORMATO DEL INFORME */
+    .acta-options-bar {
+      display: flex;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding: 0.6rem 0.9rem;
+      background-color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    .toggle-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.85rem;
+      color: #334155;
+    }
+
+    .toggle-switch input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+      transition: background-color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .toggle-slider::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: #16a34a;
+    }
+
+    .toggle-switch input:checked + .toggle-slider::after {
+      transform: translateX(16px);
+    }
+
+    .toggle-switch input:focus-visible + .toggle-slider {
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.25);
+    }
+
     .search-box {
       margin-bottom: 1.15rem;
     }
@@ -767,6 +830,15 @@
             📁 Abrir Carpeta Drive
           </a>
         </div>
+      </div>
+
+      <!-- Opción para incluir o quitar el enlace del Formato del Informe en el acta -->
+      <div class="acta-options-bar">
+        <label class="toggle-switch" for="toggle-formato-informe">
+          <input type="checkbox" id="toggle-formato-informe" checked>
+          <span class="toggle-slider"></span>
+          <span>Incluir enlace de <strong>"FORMATO DEL INFORME"</strong> en el acta PDF</span>
+        </label>
       </div>
 
       <div class="tabs-status">
@@ -1340,6 +1412,7 @@
       doc.text("ACTIVIDADES COMPLEMENTARIAS  •  PERÍODO ACADÉMICO 2026 - 2027", pageW / 2, 51, { align: "center" });
 
       // 3. TABLA OFICIAL CON ENLACES 100% CLICABLES
+      const incluirFormato = incluirFormatoInformeEnActa();
       const filas = [
         { label: "ACTIVIDAD COMPLEMENTARIA:", valor: item.actividad, bold: true },
         { label: "DOCENTE RESPONSABLE:", valor: item.docente, bold: true },
@@ -1347,7 +1420,7 @@
         { label: "FECHA LÍMITE DE ENTREGA:", valor: fechaLimiteFormateada, bold: true },
         { label: "ESTADO ACTUAL:", valor: item.estado === "Pendiente" ? "Pendiente de entrega de informe" : "Informe Entregado", bold: false },
         { label: "INSTRUCCIONES / DETALLES:", valor: item.nota || "Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.", bold: false },
-        { label: "FORMATO DEL INFORME:", valor: URL_FORMATO_INFORME, url: URL_FORMATO_INFORME },
+        ...(incluirFormato ? [{ label: "FORMATO DEL INFORME:", valor: URL_FORMATO_INFORME, url: URL_FORMATO_INFORME }] : []),
         { label: "ENLACE PARA SUBIR EL INFORME:", valor: URL_SUBIR_INFORME, url: URL_SUBIR_INFORME },
         { label: "FECHA DE EMISIÓN:", valor: "Riobamba, " + fechaHoy, bold: false }
       ];
@@ -1506,11 +1579,19 @@
       abrirVentanaImpresionLimpia(html, "Todas las Actas - Evidencias ESPOCH");
     }
 
+    function incluirFormatoInformeEnActa() {
+      const chk = document.getElementById("toggle-formato-informe");
+      return chk ? chk.checked : true;
+    }
+
     function construirHtmlActa(item, fechaHoy) {
       const fechaLimiteFormateada = formatearFecha(item.fecha);
       const coordinadorNombre = item.coordinador && !item.coordinador.includes("Coordinador de Carrera, Mg.")
         ? item.coordinador
         : "Ing. Marco Vinicio Guevara Granizo, PhD.";
+      const filaFormatoHtml = incluirFormatoInformeEnActa()
+        ? `<tr><th>FORMATO DEL INFORME:</th><td><a href="${URL_FORMATO_INFORME}" target="_blank">${URL_FORMATO_INFORME}</a></td></tr>`
+        : "";
 
       return `
         <div class="acta-page">
@@ -1537,7 +1618,7 @@
             <tr><th>FECHA LÍMITE DE ENTREGA:</th><td><strong>${fechaLimiteFormateada}</strong></td></tr>
             <tr><th>ESTADO ACTUAL:</th><td>${item.estado === 'Pendiente' ? 'Pendiente de entrega de informe' : 'Informe Entregado'}</td></tr>
             <tr><th>INSTRUCCIONES / DETALLES:</th><td>${escaparHtml(item.nota || 'Adjuntar registro de firmas de asistencia de los docentes o estudiantes y fotografías.')}</td></tr>
-            <tr><th>FORMATO DEL INFORME:</th><td><a href="${URL_FORMATO_INFORME}" target="_blank">${URL_FORMATO_INFORME}</a></td></tr>
+            ${filaFormatoHtml}
             <tr><th>ENLACE PARA SUBIR EL INFORME:</th><td><a href="${URL_SUBIR_INFORME}" target="_blank">${URL_SUBIR_INFORME}</a></td></tr>
             <tr><th>FECHA DE EMISIÓN:</th><td>Riobamba, ${fechaHoy}</td></tr>
           </table>

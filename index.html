@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Asignación de Docente - Informes de Actividades</title>
-  <link rel="stylesheet" href="styles.css?v=20261202-7">
+  <link rel="stylesheet" href="styles.css?v=20261208-8">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -126,6 +126,15 @@
         </div>
       </div>
 
+      <!-- Opción para incluir o quitar el enlace del Formato del Informe en el acta -->
+      <div class="acta-options-bar">
+        <label class="toggle-switch" for="toggle-formato-informe">
+          <input type="checkbox" id="toggle-formato-informe" checked>
+          <span class="toggle-slider"></span>
+          <span>Incluir enlace de <strong>"FORMATO DEL INFORME"</strong> en el acta PDF</span>
+        </label>
+      </div>
+
       <!-- Pestañas de Estado: Pendientes vs Entregados -->
       <div class="tabs-status">
         <button type="button" class="tab-status-btn active" id="tab-btn-pendientes" onclick="cambiarPestanaEstado('Pendiente')">
@@ -158,6 +167,6 @@
   </div>
 
   <script src="assets/imagenes_data.js"></script>
-  <script src="app.js?v=20261202-7"></script>
+  <script src="app.js?v=20261208-8"></script>
 </body>
 </html>
